@@ -176,14 +176,6 @@ export class SiteController {
     updateSite = async (req: Request<{ id: string }>, res: Response) => {
         const { id } = req.params;
         try {
-            // A site can't become shallower than a dive already logged there
-            const deepest = await siteService.getDeepestDive(id);
-            if (deepest && req.body.maxDepth < deepest.maxDepth) {
-                res.status(409).json({
-                    message: `A dive at this site went to ${deepest.maxDepth} m, so its maximum depth can't be lower than that`,
-                });
-                return;
-            }
             const site = await siteService.updateSite(id, req.body);
             if (!site) {
                 res.status(404).json({ message: `Site with id ${id} not found` });
@@ -225,10 +217,6 @@ export class SiteController {
     deleteSite = async (req: Request<{ id: string }>, res: Response) => {
         const { id } = req.params;
         try {
-            if (await siteService.hasDives(id)) {
-                res.status(409).json({ message: 'This site has dives logged at it. Delete those dives first.' });
-                return;
-            }
             const site = await siteService.deleteSite(id);
             if (!site) {
                 res.status(404).json({ message: `Site with id ${id} not found` });

@@ -5,9 +5,8 @@ import { ValidationError } from '../utils/apperrors';
 // Checks the request against a Zod schema shaped like { body, params, query }.
 // If it fails, the error goes to the global errorHandler, which sends the 400.
 export const validate = (schema: z.ZodType) =>
-    async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
-        // Async because the dive schema still awaits the database (until step 4)
-        const validation = await schema.safeParseAsync({
+    (req: Request, _res: Response, next: NextFunction): void => {
+        const validation = schema.safeParse({
             body: req.body,
             params: req.params,
             query: req.query,

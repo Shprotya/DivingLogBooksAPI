@@ -1,7 +1,5 @@
 import { z } from 'zod';
 import { objectId } from './common_validation';
-import { isValidId } from '../utils/request_helpers';
-import { SiteModel } from '../models/site_model';
 
 // One animal seen on a dive. Names are lowercased so "Octopus" and "octopus" are stored the same way.
 const sightingBody = z.object({
@@ -9,7 +7,8 @@ const sightingBody = z.object({
     count: z.number().int().min(1).max(10000).default(1),
 });
 
-// What a valid dive looks like in a request body
+// What a valid dive looks like in a request body.
+// Checks that need the database (site exists, not too deep) are in checkDiveSite middleware.
 const diveBody = z.object({
     // JSON sends dates as text, so coerce turns "2026-05-03" into a real Date
     date: z.coerce
@@ -23,26 +22,6 @@ const diveBody = z.object({
     rating: z.number().int().min(1).max(5).optional(),
     notes: z.string().trim().max(1000).optional(),
     sightings: z.array(sightingBody).max(50).default([]),
-}).superRefine(async (data, ctx) => {
-    if (!isValidId(data.site)) return;
-
-    const site = await SiteModel.findById(data.site);
-    if (!site) {
-        ctx.addIssue({
-            code: 'custom',
-            message: `Site with id ${data.site} does not exist`,
-            path: ['site'],
-        });
-        return;
-    }
-
-    if (data.maxDepth > site.maxDepth) {
-        ctx.addIssue({
-            code: 'custom',
-            message: `Dive depth (${data.maxDepth} m) is deeper than the site's maximum depth (${site.maxDepth} m)`,
-            path: ['maxDepth'],
-        });
-    }
 });
 
 export const createDiveSchema = z.object({

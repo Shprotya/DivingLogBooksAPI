@@ -3,6 +3,7 @@ import { SiteController } from '../controllers/site_controller';
 import { DiveController } from '../controllers/dive_controller';
 import { validate } from '../middleware/validate_middleware';
 import { requireExisting } from '../middleware/exists_middleware';
+import { checkSiteDepth, blockIfSiteHasDives } from '../middleware/site_checks_middleware';
 import { createSiteSchema, updateSiteSchema } from '../validation/site_validation';
 import { idParamsSchema } from '../validation/common_validation';
 import { SiteModel } from '../models/site_model';
@@ -15,9 +16,9 @@ const diveController = new DiveController();
 router.get('/', siteController.getAllSites);
 router.get('/:id', validate(idParamsSchema), siteController.getSiteById);
 router.post('/', validate(createSiteSchema), siteController.createSite);
-// PUT: id format (400) -> site exists (404) -> body valid (400)
-router.put('/:id', validate(idParamsSchema), requireExisting(SiteModel, 'Site'), validate(updateSiteSchema), siteController.updateSite);
-router.delete('/:id', validate(idParamsSchema), siteController.deleteSite);
+// PUT: id format (400) -> site exists (404) -> body valid (400) -> not shallower than its dives (409)
+router.put('/:id', validate(idParamsSchema), requireExisting(SiteModel, 'Site'), validate(updateSiteSchema), checkSiteDepth, siteController.updateSite);
+router.delete('/:id', validate(idParamsSchema), blockIfSiteHasDives, siteController.deleteSite);
 router.get('/:id/dives', validate(idParamsSchema), diveController.getDivesBySite);
 
 export default router;

@@ -6,6 +6,7 @@ import siteRouter from "./routers/site_router";
 import diveRouter from "./routers/dive_router";
 import { API_PREFIX, CLIENT_ORIGINS } from './config/env';
 import cors from 'cors';
+import { errorHandler } from './middleware/error_handler';
 
 export const app: Application = express();
 
@@ -20,4 +21,7 @@ app.use(`${API_PREFIX}/dives`, diveRouter);
 
 app.get("/ping", (_req: Request, res: Response) => {
     res.json({ message: "Dive logbook API is running" });
-}); 
+});
+
+// Must be registered last, after every route
+app.use(errorHandler);

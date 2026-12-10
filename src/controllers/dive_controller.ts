@@ -1,9 +1,11 @@
 import { Request, Response } from 'express';
 import { DiveService } from '../services/dive_service';
-import { isValidId, asString } from '../utils/request_helpers';
+import { asString } from '../utils/request_helpers';
 
 const diveService = new DiveService();
 
+// Controllers only read the request, call the service and send the success response.
+// No try/catch: Express 5 passes any thrown error to the global errorHandler.
 export class DiveController {
     /**
      * @openapi
@@ -70,27 +72,18 @@ export class DiveController {
      *         description: Server error
      */
     getAllDives = async (req: Request, res: Response) => {
-        const site = asString(req.query.site);
-        if (site !== undefined && !isValidId(site)) {
-            res.status(400).json({ message: 'Invalid site id' });
-            return;
-        }
-        try {
-            const dives = await diveService.getAllDives({
-                site,
-                minDepth: asString(req.query.minDepth),
-                maxDepth: asString(req.query.maxDepth),
-                from: asString(req.query.from),
-                to: asString(req.query.to),
-                sighting: asString(req.query.sighting),
-                minRating: asString(req.query.minRating),
-                sort: asString(req.query.sort),
-            });
-            res.status(200).json(dives);
-        } catch (error) {
-            console.error(error);
-            res.status(500).json({ message: 'Error fetching dives' });
-        }
+        // ?site= has already been checked by validate(listDivesSchema) in the router
+        const dives = await diveService.getAllDives({
+            site: asString(req.query.site),
+            minDepth: asString(req.query.minDepth),
+            maxDepth: asString(req.query.maxDepth),
+            from: asString(req.query.from),
+            to: asString(req.query.to),
+            sighting: asString(req.query.sighting),
+            minRating: asString(req.query.minRating),
+            sort: asString(req.query.sort),
+        });
+        res.status(200).json(dives);
     };
 
     /**
@@ -118,18 +111,8 @@ export class DiveController {
      *         description: Dive not found
      */
     getDiveById = async (req: Request<{ id: string }>, res: Response) => {
-        const { id } = req.params;
-        try {
-            const dive = await diveService.getDiveById(id);
-            if (!dive) {
-                res.status(404).json({ message: `Dive with id ${id} not found` });
-                return;
-            }
-            res.status(200).json(dive);
-        } catch (error) {
-            console.error(error);
-            res.status(500).json({ message: 'Error fetching dive' });
-        }
+        const dive = await diveService.getDiveById(req.params.id);
+        res.status(200).json(dive);
     };
 
     /**
@@ -159,19 +142,8 @@ export class DiveController {
      *         description: Site not found
      */
     getDivesBySite = async (req: Request<{ id: string }>, res: Response) => {
-        const { id } = req.params;
-        try {
-            const site = await diveService.findSite(id);
-            if (!site) {
-                res.status(404).json({ message: `Site with id ${id} not found` });
-                return;
-            }
-            const dives = await diveService.getDivesBySite(id);
-            res.status(200).json(dives);
-        } catch (error) {
-            console.error(error);
-            res.status(500).json({ message: 'Error fetching dives for site' });
-        }
+        const dives = await diveService.getDivesBySite(req.params.id);
+        res.status(200).json(dives);
     };
 
     /**
@@ -197,13 +169,8 @@ export class DiveController {
      *         description: Validation failed, the site does not exist, or the dive is deeper than the site
      */
     createDive = async (req: Request, res: Response) => {
-        try {
-            const dive = await diveService.createDive(req.body);
-            res.status(201).json(dive);
-        } catch (error) {
-            console.error(error);
-            res.status(500).json({ message: 'Error creating dive' });
-        }
+        const dive = await diveService.createDive(req.body);
+        res.status(201).json(dive);
     };
 
     /**
@@ -237,18 +204,8 @@ export class DiveController {
      *         description: Dive not found
      */
     updateDive = async (req: Request<{ id: string }>, res: Response) => {
-        const { id } = req.params;
-        try {
-            const dive = await diveService.updateDive(id, req.body);
-            if (!dive) {
-                res.status(404).json({ message: `Dive with id ${id} not found` });
-                return;
-            }
-            res.status(200).json(dive);
-        } catch (error) {
-            console.error(error);
-            res.status(500).json({ message: 'Error updating dive' });
-        }
+        const dive = await diveService.updateDive(req.params.id, req.body);
+        res.status(200).json(dive);
     };
 
     /**
@@ -272,17 +229,7 @@ export class DiveController {
      *         description: Dive not found
      */
     deleteDive = async (req: Request<{ id: string }>, res: Response) => {
-        const { id } = req.params;
-        try {
-            const dive = await diveService.deleteDive(id);
-            if (!dive) {
-                res.status(404).json({ message: `Dive with id ${id} not found` });
-                return;
-            }
-            res.status(204).send();
-        } catch (error) {
-            console.error(error);
-            res.status(500).json({ message: 'Error deleting dive' });
-        }
+        await diveService.deleteDive(req.params.id);
+        res.status(204).send();
     };
 }

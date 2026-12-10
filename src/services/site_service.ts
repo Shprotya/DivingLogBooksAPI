@@ -2,6 +2,13 @@ import { SortOrder } from 'mongoose';
 import { SiteModel, ISite } from '../models/site_model';
 import { DiveModel } from '../models/dive_model';
 import { escapeRegex } from '../utils/request_helpers';
+import { NotFoundError, ConflictError } from '../utils/apperrors';
+
+// MongoDB error code 11000 means a unique index was broken (same name + country)
+const isDuplicateKeyError = (error: unknown) =>
+    typeof error === 'object' && error !== null && 'code' in error && error.code === 11000;
+
+const DUPLICATE_SITE = 'A site with this name already exists in this country';
 
 // Query parameters the client can send to GET /sites
 export interface SiteQuery {
@@ -36,21 +43,35 @@ export class SiteService {
     }
 
     async getSiteById(id: string) {
-        return SiteModel.findById(id);
+        const site = await SiteModel.findById(id);
+        if (!site) throw new NotFoundError('Site');
+        return site;
     }
 
     async createSite(data: ISite) {
-        return SiteModel.create(data);
+        try {
+            // "return await" (not just return) so a failed save is caught by this catch
+            return await SiteModel.create(data);
+        } catch (error) {
+            if (isDuplicateKeyError(error)) throw new ConflictError(DUPLICATE_SITE);
+            throw error; // anything else is unexpected: errorHandler sends a 500
+        }
     }
 
-    // Returns the updated site, or null if no site has this id
     async updateSite(id: string, data: ISite) {
-        return SiteModel.findByIdAndUpdate(id, data, { new: true, runValidators: true });
+        try {
+            const site = await SiteModel.findByIdAndUpdate(id, data, { new: true, runValidators: true });
+            if (!site) throw new NotFoundError('Site');
+            return site;
+        } catch (error) {
+            if (isDuplicateKeyError(error)) throw new ConflictError(DUPLICATE_SITE);
+            throw error;
+        }
     }
 
-    // Returns the deleted site, or null if no site has this id
     async deleteSite(id: string) {
-        return SiteModel.findByIdAndDelete(id);
+        const site = await SiteModel.findByIdAndDelete(id);
+        if (!site) throw new NotFoundError('Site');
     }
 
     // True if at least one dive is logged at this site

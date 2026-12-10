@@ -4,10 +4,9 @@ import { asString } from '../utils/request_helpers';
 
 const siteService = new SiteService();
 
-// MongoDB error code 11000 means a unique index was violated (duplicate name + country)
-const isDuplicateKeyError = (error: unknown) =>
-    typeof error === 'object' && error !== null && 'code' in error && error.code === 11000;
-
+// Controllers only read the request, call the service and send the success response.
+// No try/catch: Express 5 passes any thrown error (NotFoundError, ConflictError, ...)
+// to the global errorHandler.
 export class SiteController {
     /**
      * @openapi
@@ -50,18 +49,13 @@ export class SiteController {
      *         description: Server error
      */
     getAllSites = async (req: Request, res: Response) => {
-        try {
-            const sites = await siteService.getAllSites({
-                siteType: asString(req.query.siteType),
-                difficulty: asString(req.query.difficulty),
-                country: asString(req.query.country),
-                sort: asString(req.query.sort),
-            });
-            res.status(200).json(sites);
-        } catch (error) {
-            console.error(error);
-            res.status(500).json({ message: 'Error fetching sites' });
-        }
+        const sites = await siteService.getAllSites({
+            siteType: asString(req.query.siteType),
+            difficulty: asString(req.query.difficulty),
+            country: asString(req.query.country),
+            sort: asString(req.query.sort),
+        });
+        res.status(200).json(sites);
     };
 
     /**
@@ -89,18 +83,8 @@ export class SiteController {
      *         description: Site not found
      */
     getSiteById = async (req: Request<{ id: string }>, res: Response) => {
-        const { id } = req.params;
-        try {
-            const site = await siteService.getSiteById(id);
-            if (!site) {
-                res.status(404).json({ message: `Site with id ${id} not found` });
-                return;
-            }
-            res.status(200).json(site);
-        } catch (error) {
-            console.error(error);
-            res.status(500).json({ message: 'Error fetching site' });
-        }
+        const site = await siteService.getSiteById(req.params.id);
+        res.status(200).json(site);
     };
 
     /**
@@ -128,17 +112,8 @@ export class SiteController {
      *         description: A site with this name already exists in this country
      */
     createSite = async (req: Request, res: Response) => {
-        try {
-            const site = await siteService.createSite(req.body);
-            res.status(201).json(site);
-        } catch (error) {
-            if (isDuplicateKeyError(error)) {
-                res.status(409).json({ message: 'A site with this name already exists in this country' });
-                return;
-            }
-            console.error(error);
-            res.status(500).json({ message: 'Error creating site' });
-        }
+        const site = await siteService.createSite(req.body);
+        res.status(201).json(site);
     };
 
     /**
@@ -174,22 +149,8 @@ export class SiteController {
      *         description: A site with this name already exists in this country, or the new max depth is shallower than a dive logged here
      */
     updateSite = async (req: Request<{ id: string }>, res: Response) => {
-        const { id } = req.params;
-        try {
-            const site = await siteService.updateSite(id, req.body);
-            if (!site) {
-                res.status(404).json({ message: `Site with id ${id} not found` });
-                return;
-            }
-            res.status(200).json(site);
-        } catch (error) {
-            if (isDuplicateKeyError(error)) {
-                res.status(409).json({ message: 'A site with this name already exists in this country' });
-                return;
-            }
-            console.error(error);
-            res.status(500).json({ message: 'Error updating site' });
-        }
+        const site = await siteService.updateSite(req.params.id, req.body);
+        res.status(200).json(site);
     };
 
     /**
@@ -215,17 +176,7 @@ export class SiteController {
      *         description: Site still has dives logged at it
      */
     deleteSite = async (req: Request<{ id: string }>, res: Response) => {
-        const { id } = req.params;
-        try {
-            const site = await siteService.deleteSite(id);
-            if (!site) {
-                res.status(404).json({ message: `Site with id ${id} not found` });
-                return;
-            }
-            res.status(204).send();
-        } catch (error) {
-            console.error(error);
-            res.status(500).json({ message: 'Error deleting site' });
-        }
+        await siteService.deleteSite(req.params.id);
+        res.status(204).send();
     };
 }

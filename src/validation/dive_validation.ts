@@ -31,5 +31,13 @@ export const createDiveSchema = z.object({
 // PUT replaces the whole dive, so it needs the same fields as POST
 export const updateDiveSchema = createDiveSchema;
 
+// GET /dives?site=<id> - if a site filter is given, it must be a valid id.
+// The other filters are optional and ignored when they don't make sense (see the service).
+export const listDivesSchema = z.object({
+    query: z.object({
+        site: objectId.optional(),
+    }),
+});
+
 // The shape of a dive body after Zod has validated it (site is still a string id here)
 export type DiveInput = z.infer<typeof diveBody>;

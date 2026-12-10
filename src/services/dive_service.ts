@@ -3,6 +3,7 @@ import { DiveModel } from '../models/dive_model';
 import { DiveInput } from '../validation/dive_validation';
 import { SiteModel } from '../models/site_model';
 import { escapeRegex } from '../utils/request_helpers';
+import { NotFoundError } from '../utils/apperrors';
 
 // Query parameters the client can send to GET /dives
 export interface DiveQuery {
@@ -88,10 +89,14 @@ export class DiveService {
 
     // Full site details for a single dive
     async getDiveById(id: string) {
-        return DiveModel.findById(id).populate('site');
+        const dive = await DiveModel.findById(id).populate('site');
+        if (!dive) throw new NotFoundError('Dive');
+        return dive;
     }
 
+    // 404 if the site doesn't exist (an existing site with no dives gives an empty list)
     async getDivesBySite(siteId: string) {
+        if (!(await SiteModel.exists({ _id: siteId }))) throw new NotFoundError('Site');
         return DiveModel.find({ site: siteId }).sort({ date: -1 });
     }
 
@@ -104,13 +109,14 @@ export class DiveService {
         return DiveModel.create(data);
     }
 
-    // Returns the updated dive, or null if no dive has this id
     async updateDive(id: string, data: DiveInput) {
-        return DiveModel.findByIdAndUpdate(id, data, { new: true, runValidators: true });
+        const dive = await DiveModel.findByIdAndUpdate(id, data, { new: true, runValidators: true });
+        if (!dive) throw new NotFoundError('Dive');
+        return dive;
     }
 
-    // Returns the deleted dive, or null if no dive has this id
     async deleteDive(id: string) {
-        return DiveModel.findByIdAndDelete(id);
+        const dive = await DiveModel.findByIdAndDelete(id);
+        if (!dive) throw new NotFoundError('Dive');
     }
 }

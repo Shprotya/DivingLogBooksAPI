@@ -1,22 +1,15 @@
 import { Request, Response, NextFunction } from 'express';
 import { Model } from 'mongoose';
-import { isValidId } from '../utils/request_helpers';
+import { NotFoundError } from '../utils/apperrors';
 
-// Checks the id in the URL before the body is validated,
-// so a missing resource gives 404 even when the body is also invalid
+// Checks the id in the URL points to a real document before the body is validated,
+// so a missing resource gives 404 even when the body is also invalid.
+// The id format is already checked by validate(idParamsSchema), which runs first.
 export const requireExisting = (model: Model<any>, name: string) =>
-    async (req: Request<{ id: string }>, res: Response, next: NextFunction): Promise<void> => {
-        const { id } = req.params;
-
-        if (!isValidId(id)) {
-            res.status(400).json({ message: `Invalid ${name.toLowerCase()} id` });
+    async (req: Request<{ id: string }>, _res: Response, next: NextFunction): Promise<void> => {
+        if (!(await model.exists({ _id: req.params.id }))) {
+            next(new NotFoundError(name));
             return;
         }
-
-        if (!(await model.exists({ _id: id }))) {
-            res.status(404).json({ message: `${name} with id ${id} not found` });
-            return;
-        }
-
         next();
     };

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { objectId } from './common_validation';
 import { isValidId } from '../utils/request_helpers';
 import { SiteModel } from '../models/site_model';
 
@@ -14,7 +15,7 @@ const diveBody = z.object({
     date: z.coerce
         .date()
         .refine((date) => date <= new Date(), { message: 'Dive date cannot be in the future' }),
-    site: z.string().refine(isValidId, 'Invalid site id'),
+    site: objectId,
     maxDepth: z.number().min(1).max(130),
     duration: z.number().int().min(1).max(300),
     waterTemp: z.number().min(-2).max(35).optional(),

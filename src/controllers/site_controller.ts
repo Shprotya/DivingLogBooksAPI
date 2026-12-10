@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { SiteService } from '../services/site_service';
-import { isValidId, asString } from '../utils/request_helpers';
+import { asString } from '../utils/request_helpers';
 
 const siteService = new SiteService();
 
@@ -90,10 +90,6 @@ export class SiteController {
      */
     getSiteById = async (req: Request<{ id: string }>, res: Response) => {
         const { id } = req.params;
-        if (!isValidId(id)) {
-            res.status(400).json({ message: 'Invalid site id' });
-            return;
-        }
         try {
             const site = await siteService.getSiteById(id);
             if (!site) {
@@ -179,10 +175,6 @@ export class SiteController {
      */
     updateSite = async (req: Request<{ id: string }>, res: Response) => {
         const { id } = req.params;
-        if (!isValidId(id)) {
-            res.status(400).json({ message: 'Invalid site id' });
-            return;
-        }
         try {
             // A site can't become shallower than a dive already logged there
             const deepest = await siteService.getDeepestDive(id);
@@ -232,10 +224,6 @@ export class SiteController {
      */
     deleteSite = async (req: Request<{ id: string }>, res: Response) => {
         const { id } = req.params;
-        if (!isValidId(id)) {
-            res.status(400).json({ message: 'Invalid site id' });
-            return;
-        }
         try {
             if (await siteService.hasDives(id)) {
                 res.status(409).json({ message: 'This site has dives logged at it. Delete those dives first.' });

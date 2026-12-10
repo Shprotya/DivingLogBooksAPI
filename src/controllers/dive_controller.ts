@@ -119,10 +119,6 @@ export class DiveController {
      */
     getDiveById = async (req: Request<{ id: string }>, res: Response) => {
         const { id } = req.params;
-        if (!isValidId(id)) {
-            res.status(400).json({ message: 'Invalid dive id' });
-            return;
-        }
         try {
             const dive = await diveService.getDiveById(id);
             if (!dive) {
@@ -164,10 +160,6 @@ export class DiveController {
      */
     getDivesBySite = async (req: Request<{ id: string }>, res: Response) => {
         const { id } = req.params;
-        if (!isValidId(id)) {
-            res.status(400).json({ message: 'Invalid site id' });
-            return;
-        }
         try {
             const site = await diveService.findSite(id);
             if (!site) {
@@ -246,10 +238,6 @@ export class DiveController {
      */
     updateDive = async (req: Request<{ id: string }>, res: Response) => {
         const { id } = req.params;
-        if (!isValidId(id)) {
-            res.status(400).json({ message: 'Invalid dive id' });
-            return;
-        }
         try {
             const dive = await diveService.updateDive(id, req.body);
             if (!dive) {
@@ -285,10 +273,6 @@ export class DiveController {
      */
     deleteDive = async (req: Request<{ id: string }>, res: Response) => {
         const { id } = req.params;
-        if (!isValidId(id)) {
-            res.status(400).json({ message: 'Invalid dive id' });
-            return;
-        }
         try {
             const dive = await diveService.deleteDive(id);
             if (!dive) {

@@ -35,7 +35,7 @@ export class DiveController {
      *           format: date
      *       - in: query
      *         name: to
-     *         description: Latest date, e.g. 2026-06-30
+     *         description: Latest date, e.g. 2026-06-30. A date with no time includes the whole of that day.
      *         schema:
      *           type: string
      *           format: date
@@ -67,9 +67,17 @@ export class DiveController {
      *               items:
      *                 $ref: '#/components/schemas/Dive'
      *       400:
-     *         description: Invalid site id in the query
+     *         description: Invalid site id in the query (path ['query', 'site'])
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ValidationErrorResponse'
      *       500:
      *         description: Server error
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
      */
     getAllDives = async (req: Request, res: Response) => {
         // ?site= has already been checked by validate(listDivesSchema) in the router
@@ -107,8 +115,22 @@ export class DiveController {
      *               $ref: '#/components/schemas/Dive'
      *       400:
      *         description: Invalid id format
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ValidationErrorResponse'
      *       404:
      *         description: Dive not found
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
+     *       500:
+     *         description: Server error
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
      */
     getDiveById = async (req: Request<{ id: string }>, res: Response) => {
         const dive = await diveService.getDiveById(req.params.id);
@@ -138,8 +160,22 @@ export class DiveController {
      *                 $ref: '#/components/schemas/Dive'
      *       400:
      *         description: Invalid id format
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ValidationErrorResponse'
      *       404:
      *         description: Site not found
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
+     *       500:
+     *         description: Server error
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
      */
     getDivesBySite = async (req: Request<{ id: string }>, res: Response) => {
         const dives = await diveService.getDivesBySite(req.params.id);
@@ -167,6 +203,16 @@ export class DiveController {
      *               $ref: '#/components/schemas/Dive'
      *       400:
      *         description: Validation failed, the site does not exist, or the dive is deeper than the site
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ValidationErrorResponse'
+     *       500:
+     *         description: Server error
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
      */
     createDive = async (req: Request, res: Response) => {
         const dive = await diveService.createDive(req.body);
@@ -200,8 +246,22 @@ export class DiveController {
      *               $ref: '#/components/schemas/Dive'
      *       400:
      *         description: Invalid id, validation failed, the site does not exist, or the dive is deeper than the site
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ValidationErrorResponse'
      *       404:
      *         description: Dive not found
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
+     *       500:
+     *         description: Server error
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
      */
     updateDive = async (req: Request<{ id: string }>, res: Response) => {
         const dive = await diveService.updateDive(req.params.id, req.body);
@@ -225,8 +285,22 @@ export class DiveController {
      *         description: Dive deleted
      *       400:
      *         description: Invalid id format
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ValidationErrorResponse'
      *       404:
      *         description: Dive not found
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
+     *       500:
+     *         description: Server error
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
      */
     deleteDive = async (req: Request<{ id: string }>, res: Response) => {
         await diveService.deleteDive(req.params.id);

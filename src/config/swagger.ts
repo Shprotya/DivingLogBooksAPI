@@ -14,8 +14,43 @@ const options: swaggerJSDoc.Options = {
                 url: API_PREFIX,
             },
         ],
+        components: {
+            schemas: {
+                // What errorHandler sends for any AppError (404, 409, ...) and for a 500
+                ErrorResponse: {
+                    type: 'object',
+                    properties: {
+                        error: { type: 'string', example: 'NotFoundError' },
+                        message: { type: 'string', example: 'Dive not found' },
+                    },
+                },
+                // What errorHandler sends for a ValidationError (400)
+                ValidationErrorResponse: {
+                    type: 'object',
+                    properties: {
+                        success: { type: 'boolean', example: false },
+                        message: { type: 'string', example: 'Validation failed' },
+                        errors: {
+                            type: 'array',
+                            items: {
+                                type: 'object',
+                                properties: {
+                                    path: {
+                                        type: 'array',
+                                        items: { oneOf: [{ type: 'string' }, { type: 'integer' }] },
+                                        example: ['body', 'maxDepth'],
+                                    },
+                                    message: { type: 'string', example: 'Too big: expected number to be <=130' },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        },
     },
-    apis: ['./src/controllers/*.ts', './src/models/*.ts']
+    // Where swagger-jsdoc looks for @openapi comments
+    apis: ['./src/controllers/*.ts', './src/models/*.ts', './src/validation/*.ts']
 };
 
 export const swaggerSpec = swaggerJSDoc(options);

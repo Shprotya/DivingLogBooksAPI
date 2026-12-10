@@ -47,6 +47,10 @@ export class SiteController {
      *                 $ref: '#/components/schemas/Site'
      *       500:
      *         description: Server error
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
      */
     getAllSites = async (req: Request, res: Response) => {
         const sites = await siteService.getAllSites({
@@ -79,8 +83,22 @@ export class SiteController {
      *               $ref: '#/components/schemas/Site'
      *       400:
      *         description: Invalid id format
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ValidationErrorResponse'
      *       404:
      *         description: Site not found
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
+     *       500:
+     *         description: Server error
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
      */
     getSiteById = async (req: Request<{ id: string }>, res: Response) => {
         const site = await siteService.getSiteById(req.params.id);
@@ -108,8 +126,22 @@ export class SiteController {
      *               $ref: '#/components/schemas/Site'
      *       400:
      *         description: Validation failed
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ValidationErrorResponse'
      *       409:
      *         description: A site with this name already exists in this country
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
+     *       500:
+     *         description: Server error
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
      */
     createSite = async (req: Request, res: Response) => {
         const site = await siteService.createSite(req.body);
@@ -143,10 +175,28 @@ export class SiteController {
      *               $ref: '#/components/schemas/Site'
      *       400:
      *         description: Invalid id format or validation failed
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ValidationErrorResponse'
      *       404:
      *         description: Site not found
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
      *       409:
      *         description: A site with this name already exists in this country, or the new max depth is shallower than a dive logged here
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
+     *       500:
+     *         description: Server error
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
      */
     updateSite = async (req: Request<{ id: string }>, res: Response) => {
         const site = await siteService.updateSite(req.params.id, req.body);
@@ -170,10 +220,28 @@ export class SiteController {
      *         description: Site deleted
      *       400:
      *         description: Invalid id format
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ValidationErrorResponse'
      *       404:
      *         description: Site not found
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
      *       409:
      *         description: Site still has dives logged at it
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
+     *       500:
+     *         description: Server error
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
      */
     deleteSite = async (req: Request<{ id: string }>, res: Response) => {
         await siteService.deleteSite(req.params.id);

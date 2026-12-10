@@ -12,39 +12,6 @@ export type Difficulty = (typeof DIFFICULTIES)[number];
  * @openapi
  * components:
  *   schemas:
- *     CreateSiteInput:
- *       type: object
- *       required:
- *         - name
- *         - country
- *         - maxDepth
- *         - siteType
- *         - difficulty
- *       properties:
- *         name:
- *           type: string
- *           minLength: 2
- *           maxLength: 100
- *           example: Dalkey Island
- *         country:
- *           type: string
- *           minLength: 2
- *           maxLength: 60
- *           example: Ireland
- *         maxDepth:
- *           type: number
- *           minimum: 1
- *           maximum: 130
- *           description: Maximum depth of the site in metres
- *           example: 25
- *         siteType:
- *           type: string
- *           enum: [reef, wreck, wall, shore, cave]
- *           example: shore
- *         difficulty:
- *           type: string
- *           enum: [beginner, intermediate, advanced]
- *           example: beginner
  *     Site:
  *       allOf:
  *         - $ref: '#/components/schemas/CreateSiteInput'

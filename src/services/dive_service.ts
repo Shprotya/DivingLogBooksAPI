@@ -1,11 +1,8 @@
 import { SortOrder } from 'mongoose';
-import { z } from 'zod';
-import { DiveModel, createDiveSchemaZod } from '../models/dive_model';
+import { DiveModel } from '../models/dive_model';
+import { DiveInput } from '../validation/dive_validation';
 import { SiteModel } from '../models/site_model';
 import { escapeRegex } from '../utils/request_helpers';
-
-// The shape of a dive after Zod has validated it (site is still a string id here)
-export type DiveInput = z.infer<typeof createDiveSchemaZod>;
 
 // Query parameters the client can send to GET /dives
 export interface DiveQuery {

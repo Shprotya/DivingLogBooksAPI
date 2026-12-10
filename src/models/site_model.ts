@@ -1,7 +1,6 @@
 import { Schema, model } from 'mongoose';
-import { z } from 'zod';
 
-// Allowed values, shared by Zod (request validation) and Mongoose (database schema)
+// Allowed values, shared by Zod (src/validation) and Mongoose (below)
 export const SITE_TYPES = ['reef', 'wreck', 'wall', 'shore', 'cave'] as const;
 export const DIFFICULTIES = ['beginner', 'intermediate', 'advanced'] as const;
 
@@ -61,18 +60,6 @@ export type Difficulty = (typeof DIFFICULTIES)[number];
  *               type: string
  *               format: date-time
  */
-
-// Zod schema: validates the request body before it reaches the controller
-export const createSiteSchemaZod = z.object({
-    name: z.string().trim().min(2).max(100),
-    country: z.string().trim().min(2).max(60),
-    maxDepth: z.number().min(1).max(130),
-    siteType: z.enum(SITE_TYPES),
-    difficulty: z.enum(DIFFICULTIES),
-});
-
-// PUT replaces the whole site, so it needs the same fields as POST
-export const updateSiteSchemaZod = createSiteSchemaZod;
 
 export interface ISite {
     name: string;

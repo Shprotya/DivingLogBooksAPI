@@ -1,20 +1,28 @@
 import { z } from 'zod';
 import { Request, Response, NextFunction } from 'express';
+import { ValidationError } from '../utils/apperrors';
 
+// Checks the request against a Zod schema shaped like { body, params, query }.
+// If it fails, the error goes to the global errorHandler, which sends the 400.
 export const validate = (schema: z.ZodType) =>
-    async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-        // safeParseAsync is needed because the dive schema now has a check 
-        // that awaits the database
-        const validation = await schema.safeParseAsync(req.body);
+    async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
+        // Async because the dive schema still awaits the database (until step 4)
+        const validation = await schema.safeParseAsync({
+            body: req.body,
+            params: req.params,
+            query: req.query,
+        });
 
         if (!validation.success) {
-            res.status(400).json({
-                message: 'Validation failed',
-                errors: validation.error.issues,
-            });
+            next(new ValidationError('Validation failed', validation.error.issues));
             return;
         }
 
-        req.body = validation.data;
+        // Zod returns cleaned data (trimmed, lowercased, dates converted), so use it
+        const data = validation.data as { body?: unknown };
+        if (data.body !== undefined) {
+            req.body = data.body;
+        }
+
         next();
     };

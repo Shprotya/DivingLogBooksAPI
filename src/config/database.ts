@@ -8,7 +8,7 @@ export const connectDB = async (): Promise<void> => {
         // While Vitest is running, use a separate database so tests never touch real data
         const dbName = process.env.VITEST ? 'divelogbook_test' : undefined;
 
-        console.log(`Connecting to MongoDB at ${uri}`);
+        console.log('Connecting to MongoDB...');
         const conn = await mongoose.connect(uri, { dbName });
         console.log(`MongoDB Connected (Mongoose): ${conn.connection.host}, database: ${conn.connection.name}`);
     } catch (error) {

@@ -4,6 +4,10 @@ import { getTestToken, authedApi } from '../helpers/auth_helper';
 import { SiteModel, ISite } from '../../src/models/site_model';
 import { API_PREFIX } from '../../src/config/env';
 import { DiveModel } from '../../src/models/dive_model';
+import { Types } from 'mongoose';
+
+// Site checks count EVERY user's dives, so any owner will do here
+const anyOwner = new Types.ObjectId();
 
 // A valid site reused across tests
 const validSite: ISite = {
@@ -206,7 +210,7 @@ describe(`PUT ${BASE}/sites/:id`, () => {
 
     it('rejects lowering the depth below a logged dive (409)', async () => {
         const site = await SiteModel.create(validSite); // 20 m
-        await DiveModel.create({ date: new Date('2026-05-01'), site: site._id, maxDepth: 16, duration: 40 });
+        await DiveModel.create({ owner: anyOwner, date: new Date('2026-05-01'), site: site._id, maxDepth: 16, duration: 40 });
 
         const res = await api
             .put(`${BASE}/sites/${site._id}`)
@@ -217,7 +221,7 @@ describe(`PUT ${BASE}/sites/:id`, () => {
 
     it('allows lowering the depth to match the deepest dive (200)', async () => {
         const site = await SiteModel.create(validSite);
-        await DiveModel.create({ date: new Date('2026-05-01'), site: site._id, maxDepth: 16, duration: 40 });
+        await DiveModel.create({ owner: anyOwner, date: new Date('2026-05-01'), site: site._id, maxDepth: 16, duration: 40 });
 
         const res = await api
             .put(`${BASE}/sites/${site._id}`)

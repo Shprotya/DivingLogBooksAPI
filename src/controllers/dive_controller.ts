@@ -98,7 +98,7 @@ export class DiveController {
             sighting: asString(req.query.sighting),
             minRating: asString(req.query.minRating),
             sort: asString(req.query.sort),
-        });
+        }, req.user!.sub);
         res.status(200).json(dives);
     };
 
@@ -131,6 +131,12 @@ export class DiveController {
      *               $ref: '#/components/schemas/ValidationErrorResponse'
      *       404:
      *         description: Dive not found
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
+     *       403:
+     *         description: The dive belongs to another user
      *         content:
      *           application/json:
      *             schema:
@@ -202,7 +208,7 @@ export class DiveController {
      *               $ref: '#/components/schemas/ErrorResponse'
      */
     getDivesBySite = async (req: Request<{ id: string }>, res: Response) => {
-        const dives = await diveService.getDivesBySite(req.params.id);
+        const dives = await diveService.getDivesBySite(req.params.id, req.user!.sub);
         res.status(200).json(dives);
     };
 
@@ -247,7 +253,7 @@ export class DiveController {
      *               $ref: '#/components/schemas/ErrorResponse'
      */
     createDive = async (req: Request, res: Response) => {
-        const dive = await diveService.createDive(req.body);
+        const dive = await diveService.createDive(req.body, req.user!.sub);
         res.status(201).json(dive);
     };
 
@@ -286,6 +292,12 @@ export class DiveController {
      *               $ref: '#/components/schemas/ValidationErrorResponse'
      *       404:
      *         description: Dive not found
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
+     *       403:
+     *         description: The dive belongs to another user
      *         content:
      *           application/json:
      *             schema:
@@ -333,6 +345,12 @@ export class DiveController {
      *               $ref: '#/components/schemas/ValidationErrorResponse'
      *       404:
      *         description: Dive not found
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
+     *       403:
+     *         description: The dive belongs to another user
      *         content:
      *           application/json:
      *             schema:

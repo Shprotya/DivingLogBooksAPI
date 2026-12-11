@@ -35,8 +35,9 @@ const toDate = (value?: string) => {
 };
 
 export class DiveService {
-    async getAllDives(query: DiveQuery) {
-        const filter: Record<string, unknown> = {};
+    // ownerId: only the logged-in user's dives are ever returned
+    async getAllDives(query: DiveQuery, ownerId: string) {
+        const filter: Record<string, unknown> = { owner: ownerId };
 
         // ?site=<id> - dives at one site (the controller has already checked the id format)
         if (query.site) filter.site = query.site;
@@ -94,10 +95,11 @@ export class DiveService {
         return dive;
     }
 
-    // 404 if the site doesn't exist (an existing site with no dives gives an empty list)
-    async getDivesBySite(siteId: string) {
+    // The user's own dives at one site.
+    // 404 if the site doesn't exist (an existing site with none of your dives gives an empty list)
+    async getDivesBySite(siteId: string, ownerId: string) {
         if (!(await SiteModel.exists({ _id: siteId }))) throw new NotFoundError('Site');
-        return DiveModel.find({ site: siteId }).sort({ date: -1 });
+        return DiveModel.find({ site: siteId, owner: ownerId }).sort({ date: -1 });
     }
 
     // Used to check a dive's site exists and how deep it goes
@@ -105,8 +107,9 @@ export class DiveService {
         return SiteModel.findById(siteId);
     }
 
-    async createDive(data: DiveInput) {
-        return DiveModel.create(data);
+    // The owner comes from the token, not the body (Zod already removed any owner field sent)
+    async createDive(data: DiveInput, ownerId: string) {
+        return DiveModel.create({ ...data, owner: ownerId });
     }
 
     async updateDive(id: string, data: DiveInput) {

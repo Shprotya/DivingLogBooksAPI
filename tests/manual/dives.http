@@ -478,3 +478,44 @@ Authorization: Bearer {{accessToken}}
 ### DELETE - invalid id format (400)
 DELETE {{baseUrl}}/dives/abc
 Authorization: Bearer {{accessToken}}
+
+
+### OWNERSHIP - each user only sees and changes their own dives
+### Run `npm run seed` first, so Alice and Ben exist and own the older dives.
+
+### Log in as Alice
+# @name aliceLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "alice@example.com",
+    "password": "alice dives deep"
+}
+
+### Alice's dives (200) - only hers
+# @name aliceDives
+GET {{baseUrl}}/dives
+Authorization: Bearer {{aliceLogin.response.body.token}}
+
+### Log in as Ben
+# @name benLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "ben@example.com",
+    "password": "ben loves wrecks"
+}
+
+### Ben's dives (200) - a different list
+GET {{baseUrl}}/dives
+Authorization: Bearer {{benLogin.response.body.token}}
+
+### Ben tries to read Alice's first dive (403)
+GET {{baseUrl}}/dives/{{aliceDives.response.body.$[0]._id}}
+Authorization: Bearer {{benLogin.response.body.token}}
+
+### Ben tries to delete Alice's first dive (403, the dive is kept)
+DELETE {{baseUrl}}/dives/{{aliceDives.response.body.$[0]._id}}
+Authorization: Bearer {{benLogin.response.body.token}}

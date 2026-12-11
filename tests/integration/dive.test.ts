@@ -11,9 +11,12 @@ const BASE = API_PREFIX;
 
 // Every site and dive route needs a token, so log in once and send it with each request
 let api: ReturnType<typeof authedApi>;
+// The test user's id: dives created straight in the database need an owner
+let ownerId: string;
 
 beforeAll(async () => {
     api = authedApi(await getTestToken());
+    ownerId = (await api.get(`${BASE}/auth/me`)).body._id;
 });
 
 // A correctly formatted id that doesn't belong to anything
@@ -164,6 +167,7 @@ describe(`GET /dives`, () => {
 
         await DiveModel.create([
             {
+                owner: ownerId,
                 date: new Date('2026-04-12'),
                 site: siteId,
                 maxDepth: 14,
@@ -172,6 +176,7 @@ describe(`GET /dives`, () => {
                 sightings: [{ name: 'grey seal', count: 2 }],
             },
             {
+                owner: ownerId,
                 date: new Date('2026-07-19'),
                 site: siteId,
                 maxDepth: 20,
@@ -180,6 +185,7 @@ describe(`GET /dives`, () => {
                 sightings: [{ name: 'grey seal', count: 5 }, { name: 'octopus', count: 1 }],
             },
             {
+                owner: ownerId,
                 date: new Date('2025-09-14'),
                 site: otherSiteId,
                 maxDepth: 24,
@@ -280,7 +286,7 @@ describe(`GET /dives`, () => {
     });
 
     it('includes dives later in the day on the "to" date', async () => {
-        await DiveModel.create({ date: new Date('2026-04-12T15:00:00Z'), site: siteId, maxDepth: 10, duration: 30 });
+        await DiveModel.create({ owner: ownerId,  date: new Date('2026-04-12T15:00:00Z'), site: siteId, maxDepth: 10, duration: 30 });
 
         const res = await api.get(`${BASE}/dives?from=2026-04-12&to=2026-04-12`);
 
@@ -290,7 +296,7 @@ describe(`GET /dives`, () => {
 
 describe(`GET /dives/:id`, () => {
     it('returns a dive with full site details (200)', async () => {
-        const dive = await DiveModel.create({ ...validDive(), site: new Types.ObjectId(siteId) });
+        const dive = await DiveModel.create({ owner: ownerId,  ...validDive(), site: new Types.ObjectId(siteId) });
         const res = await api.get(`${BASE}/dives/${dive._id}`);
 
         expect(res.status).toBe(200);
@@ -320,8 +326,8 @@ describe(`GET /sites/:id/dives`, () => {
             siteType: 'reef',
             difficulty: 'beginner',
         });
-        await DiveModel.create({ ...validDive(), site: new Types.ObjectId(siteId) });
-        await DiveModel.create({ ...validDive(), site: otherSite._id });
+        await DiveModel.create({ owner: ownerId,  ...validDive(), site: new Types.ObjectId(siteId) });
+        await DiveModel.create({ owner: ownerId,  ...validDive(), site: otherSite._id });
 
         const res = await api.get(`${BASE}/sites/${siteId}/dives`);
 
@@ -345,7 +351,7 @@ describe(`GET /sites/:id/dives`, () => {
 
 describe(`PUT /dives/:id`, () => {
     it('updates a dive that exists (200)', async () => {
-        const dive = await DiveModel.create({ ...validDive(), site: new Types.ObjectId(siteId) });
+        const dive = await DiveModel.create({ owner: ownerId,  ...validDive(), site: new Types.ObjectId(siteId) });
         const res = await api
             .put(`${BASE}/dives/${dive._id}`)
             .send({ ...validDive(), maxDepth: 22, rating: 5 });
@@ -362,7 +368,7 @@ describe(`PUT /dives/:id`, () => {
     });
 
     it('returns 400 when the data is invalid', async () => {
-        const dive = await DiveModel.create({ ...validDive(), site: new Types.ObjectId(siteId) });
+        const dive = await DiveModel.create({ owner: ownerId,  ...validDive(), site: new Types.ObjectId(siteId) });
         const res = await api
             .put(`${BASE}/dives/${dive._id}`)
             .send({ ...validDive(), duration: 500 });
@@ -371,7 +377,7 @@ describe(`PUT /dives/:id`, () => {
     });
 
     it('returns 400 when the dive is deeper than the site', async () => {
-        const dive = await DiveModel.create({ ...validDive(), site: new Types.ObjectId(siteId) });
+        const dive = await DiveModel.create({ owner: ownerId,  ...validDive(), site: new Types.ObjectId(siteId) });
         const res = await api
             .put(`${BASE}/dives/${dive._id}`)
             .send({ ...validDive(), maxDepth: 30 });
@@ -396,7 +402,7 @@ describe(`PUT /dives/:id`, () => {
 
 describe(`DELETE /dives/:id`, () => {
     it('deletes a dive that exists (204), and it is then gone', async () => {
-        const dive = await DiveModel.create({ ...validDive(), site: new Types.ObjectId(siteId) });
+        const dive = await DiveModel.create({ owner: ownerId,  ...validDive(), site: new Types.ObjectId(siteId) });
 
         const res = await api.delete(`${BASE}/dives/${dive._id}`);
         expect(res.status).toBe(204);
@@ -420,7 +426,7 @@ describe(`DELETE /dives/:id`, () => {
 
 describe(`Deleting a site that has dives`, () => {
     it('is blocked while dives are logged at the site (409)', async () => {
-        await DiveModel.create({ ...validDive(), site: new Types.ObjectId(siteId) });
+        await DiveModel.create({ owner: ownerId,  ...validDive(), site: new Types.ObjectId(siteId) });
 
         const res = await api.delete(`${BASE}/sites/${siteId}`);
 
@@ -428,7 +434,7 @@ describe(`Deleting a site that has dives`, () => {
     });
 
     it('works once the dives are deleted (204)', async () => {
-        const dive = await DiveModel.create({ ...validDive(), site: new Types.ObjectId(siteId) });
+        const dive = await DiveModel.create({ owner: ownerId,  ...validDive(), site: new Types.ObjectId(siteId) });
 
         await api.delete(`${BASE}/dives/${dive._id}`);
         const res = await api.delete(`${BASE}/sites/${siteId}`);
@@ -448,5 +454,82 @@ describe('dives routes without a token', () => {
         const res = await request(app).get(`${BASE}/dives`).set('Authorization', 'Bearer not.a.token');
 
         expect(res.status).toBe(401);
+    });
+});
+
+describe('dive ownership', () => {
+    // A second user, to check that users can't see or change each other's dives
+    const OTHER_USER = { name: 'Other Diver', email: 'other.diver@example.com', password: 'other dive password' };
+    let otherApi: ReturnType<typeof authedApi>;
+
+    beforeAll(async () => {
+        otherApi = authedApi(await getTestToken(OTHER_USER));
+    });
+
+    // A dive logged by the OTHER user, through the API
+    const otherUsersDive = async () => {
+        const res = await otherApi.post(`${BASE}/dives`).send(validDive());
+        expect(res.status).toBe(201);
+        return res.body;
+    };
+
+    it('sets the owner from the token and ignores an owner sent in the body', async () => {
+        const res = await api.post(`${BASE}/dives`).send({ ...validDive(), owner: missingId });
+
+        expect(res.status).toBe(201);
+        expect(res.body.owner).toBe(ownerId);
+    });
+
+    it("GET /dives only lists the user's own dives", async () => {
+        await otherUsersDive();
+        await api.post(`${BASE}/dives`).send(validDive());
+
+        const res = await api.get(`${BASE}/dives`);
+
+        expect(res.status).toBe(200);
+        expect(res.body).toHaveLength(1);
+        expect(res.body[0].owner).toBe(ownerId);
+    });
+
+    it("GET /sites/:id/dives only lists the user's own dives at the site", async () => {
+        await otherUsersDive();
+
+        const res = await api.get(`${BASE}/sites/${siteId}/dives`);
+
+        expect(res.status).toBe(200);
+        expect(res.body).toEqual([]);
+    });
+
+    it("returns 403 for GET of another user's dive", async () => {
+        const dive = await otherUsersDive();
+
+        const res = await api.get(`${BASE}/dives/${dive._id}`);
+
+        expect(res.status).toBe(403);
+        expect(res.body.error).toBe('ForbiddenError');
+    });
+
+    it("returns 403 for PUT of another user's dive and leaves it unchanged", async () => {
+        const dive = await otherUsersDive();
+
+        const res = await api.put(`${BASE}/dives/${dive._id}`).send({ ...validDive(), maxDepth: 20 });
+
+        expect(res.status).toBe(403);
+        expect((await DiveModel.findById(dive._id))?.maxDepth).toBe(18);
+    });
+
+    it("returns 403 for DELETE of another user's dive and keeps it", async () => {
+        const dive = await otherUsersDive();
+
+        const res = await api.delete(`${BASE}/dives/${dive._id}`);
+
+        expect(res.status).toBe(403);
+        expect(await DiveModel.exists({ _id: dive._id })).not.toBeNull();
+    });
+
+    it('still returns 404 for a dive that does not exist', async () => {
+        const res = await api.get(`${BASE}/dives/${missingId}`);
+
+        expect(res.status).toBe(404);
     });
 });

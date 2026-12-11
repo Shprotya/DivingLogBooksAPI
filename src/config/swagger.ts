@@ -15,6 +15,15 @@ const options: swaggerJSDoc.Options = {
             },
         ],
         components: {
+            // Adds the "Authorize" button to Swagger UI. Routes that list
+            // security: [{ bearerAuth: [] }] show a padlock and send the token.
+            securitySchemes: {
+                bearerAuth: {
+                    type: 'http',
+                    scheme: 'bearer',
+                    bearerFormat: 'JWT',
+                },
+            },
             schemas: {
                 // What errorHandler sends for any AppError (404, 409, ...) and for a 500
                 ErrorResponse: {

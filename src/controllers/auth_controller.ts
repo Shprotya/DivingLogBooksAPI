@@ -93,4 +93,38 @@ export class AuthController {
         const token = await authService.login(email, password);
         res.status(200).json({ token });
     };
+
+    /**
+     * @openapi
+     * /auth/me:
+     *   get:
+     *     summary: Get the logged-in user
+     *     tags: [Auth]
+     *     security:
+     *       - bearerAuth: []
+     *     responses:
+     *       200:
+     *         description: The user the token belongs to
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/PublicUser'
+     *       401:
+     *         description: Missing, invalid or expired token, or the user no longer exists
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
+     *       500:
+     *         description: Server error
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
+     */
+    me = async (req: Request, res: Response): Promise<void> => {
+        // req.user was set by authenticateJWT. The ! tells TypeScript we know it ran first.
+        const user = await authService.getUserById(req.user!.sub);
+        res.status(200).json(user);
+    };
 }

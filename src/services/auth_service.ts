@@ -68,6 +68,15 @@ export class AuthService {
         return this.createToken({ sub: user._id.toString(), email: user.email, name: user.name });
     }
 
+    // Used by GET /auth/me. The token says who the user is; this gets their current details.
+    async getUserById(id: string): Promise<PublicUser> {
+        const user = await UserModel.findById(id);
+        // UnauthorizedError, not NotFoundError: the token is genuine, but its user
+        // has been deleted, so the token should no longer be accepted
+        if (!user) throw new UnauthorizedError('User not found');
+        return { _id: user._id.toString(), name: user.name, email: user.email };
+    }
+
     // Signs the payload with JWT_SECRET. The token stops working after JWT_EXPIRES_IN.
     createToken(payload: TokenPayload): string {
         return jwt.sign(payload, env.jwtSecret, {

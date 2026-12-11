@@ -94,3 +94,18 @@ Content-Type: application/json
 {
     "email": "manual.tester@example.com"
 }
+
+### PROTECTED ROUTE: GET /auth/me
+
+### With the token from the login request above (200, returns { _id, name, email })
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{accessToken}}
+
+### With no token (401 "Missing or invalid Authorization header")
+GET {{baseUrl}}/auth/me
+
+### With a made-up token (401 "Invalid or expired token")
+GET {{baseUrl}}/auth/me
+Authorization: Bearer not.a.realtoken
+
+### Wait 2 minutes (JWT_EXPIRES_IN) and send the first /auth/me request again: 401, the token has expired

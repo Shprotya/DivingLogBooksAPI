@@ -3,6 +3,7 @@ import { app } from '../../src/app';
 import { API_PREFIX } from '../../src/config/env';
 import { UserModel } from '../../src/models/user_model';
 import jwt from 'jsonwebtoken';
+import { env } from '../../src/config/env';
 
 // The database connection is opened and closed in tests/setup.ts
 
@@ -133,5 +134,64 @@ describe(`POST ${BASE}/login`, () => {
         const res = await request(app).post(`${BASE}/login`).send({ email: 'diver@example.com' });
 
         expect(res.status).toBe(400);
+    });
+});
+
+describe(`GET ${BASE}/me (protected by authenticateJWT)`, () => {
+    let token: string;
+    let userId: string;
+
+    beforeEach(async () => {
+        const reg = await request(app).post(`${BASE}/register`).send(validUser());
+        userId = reg.body._id;
+        const login = await request(app)
+            .post(`${BASE}/login`)
+            .send({ email: 'diver@example.com', password: 'a long dive password' });
+        token = login.body.token;
+    });
+
+    it('returns the logged-in user with a valid token (200)', async () => {
+        const res = await request(app).get(`${BASE}/me`).set('Authorization', `Bearer ${token}`);
+
+        expect(res.status).toBe(200);
+        expect(res.body).toEqual({ _id: userId, name: 'Test Diver', email: 'diver@example.com' });
+    });
+
+    it('rejects a request with no token (401)', async () => {
+        const res = await request(app).get(`${BASE}/me`);
+
+        expect(res.status).toBe(401);
+        expect(res.body.message).toBe('Missing or invalid Authorization header');
+    });
+
+    it('rejects a header without "Bearer " (401)', async () => {
+        const res = await request(app).get(`${BASE}/me`).set('Authorization', token);
+
+        expect(res.status).toBe(401);
+    });
+
+    it('rejects a token signed with a different secret (401)', async () => {
+        const forged = jwt.sign({ sub: userId, email: 'diver@example.com', name: 'x' }, 'not the real secret, but 32+ chars long');
+        const res = await request(app).get(`${BASE}/me`).set('Authorization', `Bearer ${forged}`);
+
+        expect(res.status).toBe(401);
+        expect(res.body.message).toBe('Invalid or expired token');
+    });
+
+    it('rejects an expired token (401)', async () => {
+        const expired = jwt.sign({ sub: userId, email: 'diver@example.com', name: 'x' }, env.jwtSecret, {
+            expiresIn: -10, // expired 10 seconds ago
+        });
+        const res = await request(app).get(`${BASE}/me`).set('Authorization', `Bearer ${expired}`);
+
+        expect(res.status).toBe(401);
+        expect(res.body.message).toBe('Invalid or expired token');
+    });
+
+    it('rejects a valid token whose user has been deleted (401)', async () => {
+        await UserModel.deleteMany({});
+        const res = await request(app).get(`${BASE}/me`).set('Authorization', `Bearer ${token}`);
+
+        expect(res.status).toBe(401);
     });
 });

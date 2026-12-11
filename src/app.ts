@@ -4,6 +4,7 @@ import { swaggerSpec } from "./config/swagger";
 import swaggerUi from "swagger-ui-express";
 import siteRouter from "./routers/site_router";
 import diveRouter from "./routers/dive_router";
+import authRouter from "./routers/auth_router";
 import { API_PREFIX, CLIENT_ORIGINS } from './config/env';
 import cors from 'cors';
 import { errorHandler } from './middleware/error_handler';
@@ -16,6 +17,7 @@ app.use(express.json());
 
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
+app.use(`${API_PREFIX}/auth`, authRouter);
 app.use(`${API_PREFIX}/sites`, siteRouter);
 app.use(`${API_PREFIX}/dives`, diveRouter);
 

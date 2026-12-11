@@ -1,5 +1,23 @@
 import { Schema, model } from 'mongoose';
 
+/**
+ * @openapi
+ * components:
+ *   schemas:
+ *     PublicUser:
+ *       type: object
+ *       properties:
+ *         _id:
+ *           type: string
+ *           example: 6650f1c2a1b2c3d4e5f60a01
+ *         name:
+ *           type: string
+ *           example: Lisa
+ *         email:
+ *           type: string
+ *           example: lisa@example.com
+ */
+
 export interface IUser {
     name: string;
     email: string;

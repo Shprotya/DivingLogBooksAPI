@@ -1,12 +1,20 @@
 import request from 'supertest';
 import { Types } from 'mongoose';
 import { app } from '../../src/app';
+import { getTestToken, authedApi } from '../helpers/auth_helper';
 import { SiteModel } from '../../src/models/site_model';
 import { DiveModel } from '../../src/models/dive_model';
 import { API_PREFIX } from '../../src/config/env';
 
 // Same prefix as in app.ts and site.test.ts
 const BASE = API_PREFIX;
+
+// Every site and dive route needs a token, so log in once and send it with each request
+let api: ReturnType<typeof authedApi>;
+
+beforeAll(async () => {
+    api = authedApi(await getTestToken());
+});
 
 // A correctly formatted id that doesn't belong to anything
 const missingId = '665000000000000000000000';
@@ -51,7 +59,7 @@ afterAll(async () => {
 
 describe(`POST /dives`, () => {
     it('creates a dive with valid data (201)', async () => {
-        const res = await request(app).post(`${BASE}/dives`).send(validDive());
+        const res = await api.post(`${BASE}/dives`).send(validDive());
 
         expect(res.status).toBe(201);
         expect(res.body._id).toBeDefined();
@@ -60,7 +68,7 @@ describe(`POST /dives`, () => {
     });
 
     it('stores sighting names in lowercase and defaults count to 1', async () => {
-        const res = await request(app).post(`${BASE}/dives`).send(validDive());
+        const res = await api.post(`${BASE}/dives`).send(validDive());
 
         expect(res.body.sightings).toEqual([
             { name: 'grey seal', count: 3 },
@@ -69,7 +77,7 @@ describe(`POST /dives`, () => {
     });
 
     it('accepts a dive with only the required fields (201)', async () => {
-        const res = await request(app)
+        const res = await api
             .post(`${BASE}/dives`)
             .send({ date: '2026-05-03', site: siteId, maxDepth: 10, duration: 30 });
 
@@ -79,19 +87,19 @@ describe(`POST /dives`, () => {
     });
 
     it('accepts a dive exactly as deep as the site (201)', async () => {
-        const res = await request(app).post(`${BASE}/dives`).send({ ...validDive(), maxDepth: 25 });
+        const res = await api.post(`${BASE}/dives`).send({ ...validDive(), maxDepth: 25 });
 
         expect(res.status).toBe(201);
     });
 
     it('rejects a dive with missing fields (400)', async () => {
-        const res = await request(app).post(`${BASE}/dives`).send({ notes: 'No required fields' });
+        const res = await api.post(`${BASE}/dives`).send({ notes: 'No required fields' });
 
         expect(res.status).toBe(400);
     });
 
     it('rejects a date in the future (400)', async () => {
-        const res = await request(app)
+        const res = await api
             .post(`${BASE}/dives`)
             .send({ ...validDive(), date: '2099-01-01T10:00:00Z' });
 
@@ -99,19 +107,19 @@ describe(`POST /dives`, () => {
     });
 
     it('rejects text that is not a date (400)', async () => {
-        const res = await request(app).post(`${BASE}/dives`).send({ ...validDive(), date: 'yesterday' });
+        const res = await api.post(`${BASE}/dives`).send({ ...validDive(), date: 'yesterday' });
 
         expect(res.status).toBe(400);
     });
 
     it('rejects a rating above 5 (400)', async () => {
-        const res = await request(app).post(`${BASE}/dives`).send({ ...validDive(), rating: 6 });
+        const res = await api.post(`${BASE}/dives`).send({ ...validDive(), rating: 6 });
 
         expect(res.status).toBe(400);
     });
 
     it('rejects a sighting with an empty name (400)', async () => {
-        const res = await request(app)
+        const res = await api
             .post(`${BASE}/dives`)
             .send({ ...validDive(), sightings: [{ name: '' }] });
 
@@ -119,13 +127,13 @@ describe(`POST /dives`, () => {
     });
 
     it('rejects a site id with the wrong format (400)', async () => {
-        const res = await request(app).post(`${BASE}/dives`).send({ ...validDive(), site: 'abc' });
+        const res = await api.post(`${BASE}/dives`).send({ ...validDive(), site: 'abc' });
 
         expect(res.status).toBe(400);
     });
 
     it('rejects a site that does not exist (400)', async () => {
-        const res = await request(app).post(`${BASE}/dives`).send({ ...validDive(), site: missingId });
+        const res = await api.post(`${BASE}/dives`).send({ ...validDive(), site: missingId });
 
         expect(res.status).toBe(400);
         expect(res.body.errors[0].path).toEqual(['body', 'site']);
@@ -133,7 +141,7 @@ describe(`POST /dives`, () => {
     });
 
     it('rejects a dive deeper than the site (400)', async () => {
-        const res = await request(app).post(`${BASE}/dives`).send({ ...validDive(), maxDepth: 30 });
+        const res = await api.post(`${BASE}/dives`).send({ ...validDive(), maxDepth: 30 });
 
         expect(res.status).toBe(400);
         expect(res.body.errors[0].path).toEqual(['body', 'maxDepth']);
@@ -183,7 +191,7 @@ describe(`GET /dives`, () => {
     });
 
     it('returns all dives, newest first (200)', async () => {
-        const res = await request(app).get(`${BASE}/dives`);
+        const res = await api.get(`${BASE}/dives`);
 
         expect(res.status).toBe(200);
         expect(res.body).toHaveLength(3);
@@ -192,81 +200,81 @@ describe(`GET /dives`, () => {
     });
 
     it("includes each site's name and country", async () => {
-        const res = await request(app).get(`${BASE}/dives`);
+        const res = await api.get(`${BASE}/dives`);
 
         expect(res.body[0].site.name).toBe('Test Shore');
         expect(res.body[0].site.country).toBe('Ireland');
     });
 
     it('filters by sighting, partial match and ignoring case', async () => {
-        const res = await request(app).get(`${BASE}/dives?sighting=SEAL`);
+        const res = await api.get(`${BASE}/dives?sighting=SEAL`);
 
         expect(res.body).toHaveLength(2);
     });
 
     it('filters by minimum depth', async () => {
-        const res = await request(app).get(`${BASE}/dives?minDepth=15`);
+        const res = await api.get(`${BASE}/dives?minDepth=15`);
 
         expect(res.body).toHaveLength(2);
     });
 
     it('filters by a depth range', async () => {
-        const res = await request(app).get(`${BASE}/dives?minDepth=15&maxDepth=22`);
+        const res = await api.get(`${BASE}/dives?minDepth=15&maxDepth=22`);
 
         expect(res.body).toHaveLength(1);
         expect(res.body[0].maxDepth).toBe(20);
     });
 
     it('filters by a date range', async () => {
-        const res = await request(app).get(`${BASE}/dives?from=2026-04-01&to=2026-05-01`);
+        const res = await api.get(`${BASE}/dives?from=2026-04-01&to=2026-05-01`);
 
         expect(res.body).toHaveLength(1);
         expect(res.body[0].maxDepth).toBe(14);
     });
 
     it('filters by minimum rating', async () => {
-        const res = await request(app).get(`${BASE}/dives?minRating=4`);
+        const res = await api.get(`${BASE}/dives?minRating=4`);
 
         expect(res.body).toHaveLength(2);
     });
 
     it('filters by site', async () => {
-        const res = await request(app).get(`${BASE}/dives?site=${otherSiteId}`);
+        const res = await api.get(`${BASE}/dives?site=${otherSiteId}`);
 
         expect(res.body).toHaveLength(1);
         expect(res.body[0].site.name).toBe('Test Wall');
     });
 
     it('combines filters', async () => {
-        const res = await request(app).get(`${BASE}/dives?sighting=seal&minRating=5`);
+        const res = await api.get(`${BASE}/dives?sighting=seal&minRating=5`);
 
         expect(res.body).toHaveLength(1);
         expect(res.body[0].maxDepth).toBe(20);
     });
 
     it('sorts by depth, deepest first', async () => {
-        const res = await request(app).get(`${BASE}/dives?sort=-maxDepth`);
+        const res = await api.get(`${BASE}/dives?sort=-maxDepth`);
 
         const depths = res.body.map((dive: { maxDepth: number }) => dive.maxDepth);
         expect(depths).toEqual([24, 20, 14]);
     });
 
     it('ignores an unknown sort field and keeps newest first', async () => {
-        const res = await request(app).get(`${BASE}/dives?sort=password`);
+        const res = await api.get(`${BASE}/dives?sort=password`);
 
         const depths = res.body.map((dive: { maxDepth: number }) => dive.maxDepth);
         expect(depths).toEqual([20, 14, 24]);
     });
 
     it('ignores a depth filter that is not a number', async () => {
-        const res = await request(app).get(`${BASE}/dives?minDepth=deep`);
+        const res = await api.get(`${BASE}/dives?minDepth=deep`);
 
         expect(res.status).toBe(200);
         expect(res.body).toHaveLength(3);
     });
 
     it('returns 400 for an invalid site id in the filter', async () => {
-        const res = await request(app).get(`${BASE}/dives?site=abc`);
+        const res = await api.get(`${BASE}/dives?site=abc`);
 
         expect(res.status).toBe(400);
     });
@@ -274,7 +282,7 @@ describe(`GET /dives`, () => {
     it('includes dives later in the day on the "to" date', async () => {
         await DiveModel.create({ date: new Date('2026-04-12T15:00:00Z'), site: siteId, maxDepth: 10, duration: 30 });
 
-        const res = await request(app).get(`${BASE}/dives?from=2026-04-12&to=2026-04-12`);
+        const res = await api.get(`${BASE}/dives?from=2026-04-12&to=2026-04-12`);
 
         expect(res.body).toHaveLength(2);
     });
@@ -283,7 +291,7 @@ describe(`GET /dives`, () => {
 describe(`GET /dives/:id`, () => {
     it('returns a dive with full site details (200)', async () => {
         const dive = await DiveModel.create({ ...validDive(), site: new Types.ObjectId(siteId) });
-        const res = await request(app).get(`${BASE}/dives/${dive._id}`);
+        const res = await api.get(`${BASE}/dives/${dive._id}`);
 
         expect(res.status).toBe(200);
         expect(res.body.site.name).toBe('Test Shore');
@@ -291,13 +299,13 @@ describe(`GET /dives/:id`, () => {
     });
 
     it('returns 404 for a dive that does not exist', async () => {
-        const res = await request(app).get(`${BASE}/dives/${missingId}`);
+        const res = await api.get(`${BASE}/dives/${missingId}`);
 
         expect(res.status).toBe(404);
     });
 
     it('returns 400 for an invalid id format', async () => {
-        const res = await request(app).get(`${BASE}/dives/abc`);
+        const res = await api.get(`${BASE}/dives/abc`);
 
         expect(res.status).toBe(400);
     });
@@ -315,7 +323,7 @@ describe(`GET /sites/:id/dives`, () => {
         await DiveModel.create({ ...validDive(), site: new Types.ObjectId(siteId) });
         await DiveModel.create({ ...validDive(), site: otherSite._id });
 
-        const res = await request(app).get(`${BASE}/sites/${siteId}/dives`);
+        const res = await api.get(`${BASE}/sites/${siteId}/dives`);
 
         expect(res.status).toBe(200);
         expect(res.body).toHaveLength(1);
@@ -323,13 +331,13 @@ describe(`GET /sites/:id/dives`, () => {
     });
 
     it('returns 404 for a site that does not exist', async () => {
-        const res = await request(app).get(`${BASE}/sites/${missingId}/dives`);
+        const res = await api.get(`${BASE}/sites/${missingId}/dives`);
 
         expect(res.status).toBe(404);
     });
 
     it('returns 400 for an invalid site id', async () => {
-        const res = await request(app).get(`${BASE}/sites/abc/dives`);
+        const res = await api.get(`${BASE}/sites/abc/dives`);
 
         expect(res.status).toBe(400);
     });
@@ -338,7 +346,7 @@ describe(`GET /sites/:id/dives`, () => {
 describe(`PUT /dives/:id`, () => {
     it('updates a dive that exists (200)', async () => {
         const dive = await DiveModel.create({ ...validDive(), site: new Types.ObjectId(siteId) });
-        const res = await request(app)
+        const res = await api
             .put(`${BASE}/dives/${dive._id}`)
             .send({ ...validDive(), maxDepth: 22, rating: 5 });
 
@@ -348,14 +356,14 @@ describe(`PUT /dives/:id`, () => {
     });
 
     it('returns 404 when the dive does not exist', async () => {
-        const res = await request(app).put(`${BASE}/dives/${missingId}`).send(validDive());
+        const res = await api.put(`${BASE}/dives/${missingId}`).send(validDive());
 
         expect(res.status).toBe(404);
     });
 
     it('returns 400 when the data is invalid', async () => {
         const dive = await DiveModel.create({ ...validDive(), site: new Types.ObjectId(siteId) });
-        const res = await request(app)
+        const res = await api
             .put(`${BASE}/dives/${dive._id}`)
             .send({ ...validDive(), duration: 500 });
 
@@ -364,7 +372,7 @@ describe(`PUT /dives/:id`, () => {
 
     it('returns 400 when the dive is deeper than the site', async () => {
         const dive = await DiveModel.create({ ...validDive(), site: new Types.ObjectId(siteId) });
-        const res = await request(app)
+        const res = await api
             .put(`${BASE}/dives/${dive._id}`)
             .send({ ...validDive(), maxDepth: 30 });
 
@@ -372,13 +380,13 @@ describe(`PUT /dives/:id`, () => {
     });
 
     it('returns 400 for an invalid id format', async () => {
-        const res = await request(app).put(`${BASE}/dives/abc`).send(validDive());
+        const res = await api.put(`${BASE}/dives/abc`).send(validDive());
 
         expect(res.status).toBe(400);
     });
 
     it('returns 404 for a missing dive even when the body is invalid', async () => {
-        const res = await request(app)
+        const res = await api
             .put(`${BASE}/dives/${missingId}`)
             .send({ ...validDive(), site: missingId, duration: 500 });
 
@@ -390,21 +398,21 @@ describe(`DELETE /dives/:id`, () => {
     it('deletes a dive that exists (204), and it is then gone', async () => {
         const dive = await DiveModel.create({ ...validDive(), site: new Types.ObjectId(siteId) });
 
-        const res = await request(app).delete(`${BASE}/dives/${dive._id}`);
+        const res = await api.delete(`${BASE}/dives/${dive._id}`);
         expect(res.status).toBe(204);
 
-        const check = await request(app).get(`${BASE}/dives/${dive._id}`);
+        const check = await api.get(`${BASE}/dives/${dive._id}`);
         expect(check.status).toBe(404);
     });
 
     it('returns 404 when the dive does not exist', async () => {
-        const res = await request(app).delete(`${BASE}/dives/${missingId}`);
+        const res = await api.delete(`${BASE}/dives/${missingId}`);
 
         expect(res.status).toBe(404);
     });
 
     it('returns 400 for an invalid id format', async () => {
-        const res = await request(app).delete(`${BASE}/dives/abc`);
+        const res = await api.delete(`${BASE}/dives/abc`);
 
         expect(res.status).toBe(400);
     });
@@ -414,7 +422,7 @@ describe(`Deleting a site that has dives`, () => {
     it('is blocked while dives are logged at the site (409)', async () => {
         await DiveModel.create({ ...validDive(), site: new Types.ObjectId(siteId) });
 
-        const res = await request(app).delete(`${BASE}/sites/${siteId}`);
+        const res = await api.delete(`${BASE}/sites/${siteId}`);
 
         expect(res.status).toBe(409);
     });
@@ -422,9 +430,23 @@ describe(`Deleting a site that has dives`, () => {
     it('works once the dives are deleted (204)', async () => {
         const dive = await DiveModel.create({ ...validDive(), site: new Types.ObjectId(siteId) });
 
-        await request(app).delete(`${BASE}/dives/${dive._id}`);
-        const res = await request(app).delete(`${BASE}/sites/${siteId}`);
+        await api.delete(`${BASE}/dives/${dive._id}`);
+        const res = await api.delete(`${BASE}/sites/${siteId}`);
 
         expect(res.status).toBe(204);
+    });
+});
+describe('dives routes without a token', () => {
+    it('rejects a request with no token (401)', async () => {
+        const res = await request(app).get(`${BASE}/dives`);
+
+        expect(res.status).toBe(401);
+        expect(res.body.error).toBe('UnauthorizedError');
+    });
+
+    it('rejects a request with an invalid token (401)', async () => {
+        const res = await request(app).get(`${BASE}/dives`).set('Authorization', 'Bearer not.a.token');
+
+        expect(res.status).toBe(401);
     });
 });

@@ -64,7 +64,7 @@ export class AuthController {
      *             $ref: '#/components/schemas/LoginInput'
      *     responses:
      *       200:
-     *         description: Logged in. Send the token as "Authorization: Bearer <token>".
+     *         description: 'Logged in. Send the token in the header Authorization: Bearer <token>'
      *         content:
      *           application/json:
      *             schema:

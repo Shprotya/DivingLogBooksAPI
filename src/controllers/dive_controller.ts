@@ -13,6 +13,8 @@ export class DiveController {
      *   get:
      *     summary: Get all dives
      *     tags: [Dives]
+     *     security:
+     *       - bearerAuth: []
      *     parameters:
      *       - in: query
      *         name: site
@@ -72,6 +74,12 @@ export class DiveController {
      *           application/json:
      *             schema:
      *               $ref: '#/components/schemas/ValidationErrorResponse'
+     *       401:
+     *         description: Missing, invalid or expired token
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
      *       500:
      *         description: Server error
      *         content:
@@ -100,6 +108,8 @@ export class DiveController {
      *   get:
      *     summary: Get a dive by id, with full site details
      *     tags: [Dives]
+     *     security:
+     *       - bearerAuth: []
      *     parameters:
      *       - in: path
      *         name: id
@@ -125,6 +135,12 @@ export class DiveController {
      *           application/json:
      *             schema:
      *               $ref: '#/components/schemas/ErrorResponse'
+     *       401:
+     *         description: Missing, invalid or expired token
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
      *       500:
      *         description: Server error
      *         content:
@@ -143,6 +159,8 @@ export class DiveController {
      *   get:
      *     summary: Get all dives logged at one site, newest first
      *     tags: [Sites, Dives]
+     *     security:
+     *       - bearerAuth: []
      *     parameters:
      *       - in: path
      *         name: id
@@ -170,6 +188,12 @@ export class DiveController {
      *           application/json:
      *             schema:
      *               $ref: '#/components/schemas/ErrorResponse'
+     *       401:
+     *         description: Missing, invalid or expired token
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
      *       500:
      *         description: Server error
      *         content:
@@ -188,6 +212,8 @@ export class DiveController {
      *   post:
      *     summary: Log a new dive
      *     tags: [Dives]
+     *     security:
+     *       - bearerAuth: []
      *     requestBody:
      *       required: true
      *       content:
@@ -207,6 +233,12 @@ export class DiveController {
      *           application/json:
      *             schema:
      *               $ref: '#/components/schemas/ValidationErrorResponse'
+     *       401:
+     *         description: Missing, invalid or expired token
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
      *       500:
      *         description: Server error
      *         content:
@@ -225,6 +257,8 @@ export class DiveController {
      *   put:
      *     summary: Replace a dive
      *     tags: [Dives]
+     *     security:
+     *       - bearerAuth: []
      *     parameters:
      *       - in: path
      *         name: id
@@ -256,6 +290,12 @@ export class DiveController {
      *           application/json:
      *             schema:
      *               $ref: '#/components/schemas/ErrorResponse'
+     *       401:
+     *         description: Missing, invalid or expired token
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
      *       500:
      *         description: Server error
      *         content:
@@ -274,6 +314,8 @@ export class DiveController {
      *   delete:
      *     summary: Delete a dive
      *     tags: [Dives]
+     *     security:
+     *       - bearerAuth: []
      *     parameters:
      *       - in: path
      *         name: id
@@ -291,6 +333,12 @@ export class DiveController {
      *               $ref: '#/components/schemas/ValidationErrorResponse'
      *       404:
      *         description: Dive not found
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
+     *       401:
+     *         description: Missing, invalid or expired token
      *         content:
      *           application/json:
      *             schema:

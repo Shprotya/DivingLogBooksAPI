@@ -14,6 +14,8 @@ export class SiteController {
      *   get:
      *     summary: Get all dive sites
      *     tags: [Sites]
+     *     security:
+     *       - bearerAuth: []
      *     parameters:
      *       - in: query
      *         name: siteType
@@ -45,6 +47,12 @@ export class SiteController {
      *               type: array
      *               items:
      *                 $ref: '#/components/schemas/Site'
+     *       401:
+     *         description: Missing, invalid or expired token
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
      *       500:
      *         description: Server error
      *         content:
@@ -68,6 +76,8 @@ export class SiteController {
      *   get:
      *     summary: Get a dive site by id
      *     tags: [Sites]
+     *     security:
+     *       - bearerAuth: []
      *     parameters:
      *       - in: path
      *         name: id
@@ -93,6 +103,12 @@ export class SiteController {
      *           application/json:
      *             schema:
      *               $ref: '#/components/schemas/ErrorResponse'
+     *       401:
+     *         description: Missing, invalid or expired token
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
      *       500:
      *         description: Server error
      *         content:
@@ -111,6 +127,8 @@ export class SiteController {
      *   post:
      *     summary: Create a dive site
      *     tags: [Sites]
+     *     security:
+     *       - bearerAuth: []
      *     requestBody:
      *       required: true
      *       content:
@@ -136,6 +154,12 @@ export class SiteController {
      *           application/json:
      *             schema:
      *               $ref: '#/components/schemas/ErrorResponse'
+     *       401:
+     *         description: Missing, invalid or expired token
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
      *       500:
      *         description: Server error
      *         content:
@@ -154,6 +178,8 @@ export class SiteController {
      *   put:
      *     summary: Replace a dive site
      *     tags: [Sites]
+     *     security:
+     *       - bearerAuth: []
      *     parameters:
      *       - in: path
      *         name: id
@@ -191,6 +217,12 @@ export class SiteController {
      *           application/json:
      *             schema:
      *               $ref: '#/components/schemas/ErrorResponse'
+     *       401:
+     *         description: Missing, invalid or expired token
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
      *       500:
      *         description: Server error
      *         content:
@@ -209,6 +241,8 @@ export class SiteController {
      *   delete:
      *     summary: Delete a dive site
      *     tags: [Sites]
+     *     security:
+     *       - bearerAuth: []
      *     parameters:
      *       - in: path
      *         name: id
@@ -232,6 +266,12 @@ export class SiteController {
      *               $ref: '#/components/schemas/ErrorResponse'
      *       409:
      *         description: Site still has dives logged at it
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
+     *       401:
+     *         description: Missing, invalid or expired token
      *         content:
      *           application/json:
      *             schema:

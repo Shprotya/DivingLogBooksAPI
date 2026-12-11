@@ -1,6 +1,21 @@
 @baseUrl = http://localhost:5000/api/v1/logbook
 @missingId = 665000000000000000000000
 
+
+### LOG IN FIRST: every site and dive route needs a token.
+### Register this user once with tests/manual/auth.http (or use a seeded user), then send this request.
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "manual.tester@example.com",
+    "password": "a long dive password"
+}
+
+###
+@accessToken = {{login.response.body.token}}
+
 ### SETUP - the site test dives are logged at
 ### Dalkey Island (max depth 25 m)
 @siteId = 6aca99d3625ea0ef88f87fb4
@@ -21,6 +36,7 @@
 ### POST - valid dive (201). Sighting names come back in lowercase, count defaults to 1.
 # @name createDive
 POST {{baseUrl}}/dives
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -42,6 +58,7 @@ Content-Type: application/json
 
 ### Dalkey Island, April 2026
 POST {{baseUrl}}/dives
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -61,6 +78,7 @@ Content-Type: application/json
 
 ### Dalkey Island, July 2026
 POST {{baseUrl}}/dives
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -80,6 +98,7 @@ Content-Type: application/json
 
 ### Kilkee Bay, June 2026
 POST {{baseUrl}}/dives
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -98,6 +117,7 @@ Content-Type: application/json
 
 ### Kilkee Bay, September 2026 - only the required fields
 POST {{baseUrl}}/dives
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -109,6 +129,7 @@ Content-Type: application/json
 
 ### Lough Hyne, August 2026
 POST {{baseUrl}}/dives
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -128,6 +149,7 @@ Content-Type: application/json
 
 ### Skellig Michael, August 2026
 POST {{baseUrl}}/dives
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -146,6 +168,7 @@ Content-Type: application/json
 
 ### Um El Faroud, September 2025
 POST {{baseUrl}}/dives
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -164,6 +187,7 @@ Content-Type: application/json
 
 ### Santa Maria Caves, September 2025
 POST {{baseUrl}}/dives
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -182,6 +206,7 @@ Content-Type: application/json
 
 ### SS Thistlegorm, November 2025
 POST {{baseUrl}}/dives
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -201,6 +226,7 @@ Content-Type: application/json
 
 ### Ras Mohammed, November 2025
 POST {{baseUrl}}/dives
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -224,6 +250,7 @@ Content-Type: application/json
 
 ### POST - fails validation: missing required fields (400)
 POST {{baseUrl}}/dives
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -232,6 +259,7 @@ Content-Type: application/json
 
 ### POST - fails validation: date in the future (400)
 POST {{baseUrl}}/dives
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -243,6 +271,7 @@ Content-Type: application/json
 
 ### POST - fails validation: rating out of range and negative duration (400)
 POST {{baseUrl}}/dives
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -255,6 +284,7 @@ Content-Type: application/json
 
 ### POST - fails validation: sighting with an empty name (400)
 POST {{baseUrl}}/dives
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -267,6 +297,7 @@ Content-Type: application/json
 
 ### POST - fails validation: site id has the wrong format (400)
 POST {{baseUrl}}/dives
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -278,6 +309,7 @@ Content-Type: application/json
 
 ### POST - site does not exist (400)
 POST {{baseUrl}}/dives
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -289,6 +321,7 @@ Content-Type: application/json
 
 ### POST - dive deeper than the site's max depth, 30 m at a 25 m site (400)
 POST {{baseUrl}}/dives
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -302,64 +335,83 @@ Content-Type: application/json
 
 ### GET - all dives, newest first, each with site name and country (200)
 GET {{baseUrl}}/dives
+Authorization: Bearer {{accessToken}}
 
 ### GET - filter by sighting, partial and case-insensitive: finds "grey seal" (200)
 GET {{baseUrl}}/dives?sighting=SEAL
+Authorization: Bearer {{accessToken}}
 
 ### GET - filter by sighting: octopus (200)
 GET {{baseUrl}}/dives?sighting=octopus
+Authorization: Bearer {{accessToken}}
 
 ### GET - dives 30 m or deeper (200)
 GET {{baseUrl}}/dives?minDepth=30
+Authorization: Bearer {{accessToken}}
 
 ### GET - depth range 10 to 20 m (200)
 GET {{baseUrl}}/dives?minDepth=10&maxDepth=20
+Authorization: Bearer {{accessToken}}
 
 ### GET - date range: summer 2026 (200)
 GET {{baseUrl}}/dives?from=2026-06-01&to=2026-08-31
+Authorization: Bearer {{accessToken}}
 
 ### GET - only dives rated 5 (200)
 GET {{baseUrl}}/dives?minRating=5
+Authorization: Bearer {{accessToken}}
 
 ### GET - dives at one site (200)
 GET {{baseUrl}}/dives?site={{siteId}}
+Authorization: Bearer {{accessToken}}
 
 ### GET - combined: seal dives rated 5 (200)
 GET {{baseUrl}}/dives?sighting=seal&minRating=5
+Authorization: Bearer {{accessToken}}
 
 ### GET - sort by depth, deepest first (200)
 GET {{baseUrl}}/dives?sort=-maxDepth
+Authorization: Bearer {{accessToken}}
 
 ### GET - sort by duration, shortest first (200)
 GET {{baseUrl}}/dives?sort=duration
+Authorization: Bearer {{accessToken}}
 
 ### GET - invalid site id in the filter (400)
 GET {{baseUrl}}/dives?site=abc
+Authorization: Bearer {{accessToken}}
 
 ### GET - one dive that exists, with full site details (200)
 GET {{baseUrl}}/dives/{{diveId}}
+Authorization: Bearer {{accessToken}}
 
 ### GET - one dive that doesn't exist (404)
 GET {{baseUrl}}/dives/{{missingId}}
+Authorization: Bearer {{accessToken}}
 
 ### GET - invalid id format (400)
 GET {{baseUrl}}/dives/abc
+Authorization: Bearer {{accessToken}}
 
 ### GET - all dives at a site (200)
 GET {{baseUrl}}/sites/{{siteId}}/dives
+Authorization: Bearer {{accessToken}}
 
 ### GET - dives at a site that doesn't exist (404)
 GET {{baseUrl}}/sites/{{missingId}}/dives
+Authorization: Bearer {{accessToken}}
 
 ### RELATIONSHIP RULE
 
 ### DELETE - a site that still has dives logged at it (409)
 DELETE {{baseUrl}}/sites/{{siteId}}
+Authorization: Bearer {{accessToken}}
 
 ### UPDATE (PUT)
 
 ### PUT - valid update (200)
 PUT {{baseUrl}}/dives/{{diveId}}
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -379,6 +431,7 @@ Content-Type: application/json
 
 ### PUT - dive not found (404)
 PUT {{baseUrl}}/dives/{{missingId}}
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -390,6 +443,7 @@ Content-Type: application/json
 
 ### PUT - fails validation: duration too long (400)
 PUT {{baseUrl}}/dives/{{diveId}}
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -401,6 +455,7 @@ Content-Type: application/json
 
 ### PUT - deeper than the site allows (400)
 PUT {{baseUrl}}/dives/{{diveId}}
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -414,9 +469,12 @@ Content-Type: application/json
 
 ### DELETE - dive that exists (204)
 DELETE {{baseUrl}}/dives/{{diveId}}
+Authorization: Bearer {{accessToken}}
 
 ### DELETE - same dive again, now gone (404)
 DELETE {{baseUrl}}/dives/{{diveId}}
+Authorization: Bearer {{accessToken}}
 
 ### DELETE - invalid id format (400)
 DELETE {{baseUrl}}/dives/abc
+Authorization: Bearer {{accessToken}}

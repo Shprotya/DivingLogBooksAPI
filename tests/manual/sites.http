@@ -1,11 +1,27 @@
 @baseUrl = http://localhost:5000/api/v1/logbook
 @missingId = 665000000000000000000000
 
+
+### LOG IN FIRST: every site and dive route needs a token.
+### Register this user once with tests/manual/auth.http (or use a seeded user), then send this request.
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "manual.tester@example.com",
+    "password": "a long dive password"
+}
+
+###
+@accessToken = {{login.response.body.token}}
+
 ### CREATE (POST)
 
 ### POST - valid site (201 Created)
 # @name createSite
 POST {{baseUrl}}/sites
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -18,6 +34,7 @@ Content-Type: application/json
 
 ### Ireland - wall, advanced
 POST {{baseUrl}}/sites
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -30,6 +47,7 @@ Content-Type: application/json
 
 ### Ireland - wall, advanced
 POST {{baseUrl}}/sites
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -42,6 +60,7 @@ Content-Type: application/json
 
 ### Ireland - reef, beginner
 POST {{baseUrl}}/sites
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -54,6 +73,7 @@ Content-Type: application/json
 
 ### Malta - wreck, intermediate
 POST {{baseUrl}}/sites
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -66,6 +86,7 @@ Content-Type: application/json
 
 ### Malta - cave, beginner
 POST {{baseUrl}}/sites
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -78,6 +99,7 @@ Content-Type: application/json
 
 ### Egypt - wreck, advanced
 POST {{baseUrl}}/sites
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -90,6 +112,7 @@ Content-Type: application/json
 
 ### Egypt - reef, intermediate
 POST {{baseUrl}}/sites
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -106,6 +129,7 @@ Content-Type: application/json
 
 ### POST - fails validation: missing fields (400)
 POST {{baseUrl}}/sites
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -114,6 +138,7 @@ Content-Type: application/json
 
 ### POST - fails validation: depth too deep and invalid enum values (400)
 POST {{baseUrl}}/sites
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -126,6 +151,7 @@ Content-Type: application/json
 
 ### POST - fails validation: name too short (400)
 POST {{baseUrl}}/sites
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -138,6 +164,7 @@ Content-Type: application/json
 
 ### POST - duplicate name in the same country (409 Conflict)
 POST {{baseUrl}}/sites
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -152,32 +179,41 @@ Content-Type: application/json
 
 ### GET - all sites (200)
 GET {{baseUrl}}/sites
+Authorization: Bearer {{accessToken}}
 
 ### GET - filter by site type (200)
 GET {{baseUrl}}/sites?siteType=wreck
+Authorization: Bearer {{accessToken}}
 
 ### GET - filter by type and difficulty combined (200)
 GET {{baseUrl}}/sites?siteType=wreck&difficulty=intermediate
+Authorization: Bearer {{accessToken}}
 
 ### GET - filter by country, case-insensitive (200)
 GET {{baseUrl}}/sites?country=ireland
+Authorization: Bearer {{accessToken}}
 
 ### GET - sort by depth, deepest first (200)
 GET {{baseUrl}}/sites?sort=-maxDepth
+Authorization: Bearer {{accessToken}}
 
 ### GET - one site that exists (200)
 GET {{baseUrl}}/sites/{{siteId}}
+Authorization: Bearer {{accessToken}}
 
 ### GET - one site that doesn't exist (404)
 GET {{baseUrl}}/sites/{{missingId}}
+Authorization: Bearer {{accessToken}}
 
 ### GET - invalid id format (400)
 GET {{baseUrl}}/sites/abc
+Authorization: Bearer {{accessToken}}
 
 ### UPDATE (PUT)
 
 ### PUT - valid update (200)
 PUT {{baseUrl}}/sites/{{siteId}}
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -190,6 +226,7 @@ Content-Type: application/json
 
 ### PUT - site not found (404)
 PUT {{baseUrl}}/sites/{{missingId}}
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -202,6 +239,7 @@ Content-Type: application/json
 
 ### PUT - fails validation (400)
 PUT {{baseUrl}}/sites/{{siteId}}
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -216,9 +254,12 @@ Content-Type: application/json
 
 ### DELETE - site that exists (204)
 DELETE {{baseUrl}}/sites/{{siteId}}
+Authorization: Bearer {{accessToken}}
 
 ### DELETE - same site again, now gone (404)
 DELETE {{baseUrl}}/sites/{{siteId}}
+Authorization: Bearer {{accessToken}}
 
 ### DELETE - invalid id format (400)
 DELETE {{baseUrl}}/sites/abc
+Authorization: Bearer {{accessToken}}

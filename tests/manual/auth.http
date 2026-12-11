@@ -109,3 +109,12 @@ GET {{baseUrl}}/auth/me
 Authorization: Bearer not.a.realtoken
 
 ### Wait 2 minutes (JWT_EXPIRES_IN) and send the first /auth/me request again: 401, the token has expired
+
+### PROTECTED DIVE ROUTE (the two cases the assignment asks for)
+
+### GET /dives with NO token (401 "Missing or invalid Authorization header")
+GET {{baseUrl}}/dives
+
+### GET /dives WITH the token from the login above (200, list of dives)
+GET {{baseUrl}}/dives
+Authorization: Bearer {{accessToken}}

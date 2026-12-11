@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { app } from '../../src/app';
+import { getTestToken, authedApi } from '../helpers/auth_helper';
 import { SiteModel, ISite } from '../../src/models/site_model';
 import { API_PREFIX } from '../../src/config/env';
 import { DiveModel } from '../../src/models/dive_model';
@@ -20,6 +21,13 @@ const missingId = '665000000000000000000000';
 
 const BASE = API_PREFIX;
 
+// Every site and dive route needs a token, so log in once and send it with each request
+let api: ReturnType<typeof authedApi>;
+
+beforeAll(async () => {
+    api = authedApi(await getTestToken());
+});
+
 beforeAll(async () => {
     // Make sure the unique index exists before the duplicate test runs
     await SiteModel.init();
@@ -38,7 +46,7 @@ afterAll(async () => {
 
 describe(`POST ${BASE}/sites`, () => {
     it('creates a site with valid data (201)', async () => {
-        const res = await request(app).post(`${BASE}/sites`).send(validSite);
+        const res = await api.post(`${BASE}/sites`).send(validSite);
 
         expect(res.status).toBe(201);
         expect(res.body._id).toBeDefined();
@@ -47,7 +55,7 @@ describe(`POST ${BASE}/sites`, () => {
     });
 
     it('trims spaces from the name', async () => {
-        const res = await request(app)
+        const res = await api
             .post(`${BASE}/sites`)
             .send({ ...validSite, name: '   Spacey Reef   ' });
 
@@ -56,33 +64,33 @@ describe(`POST ${BASE}/sites`, () => {
     });
 
     it('rejects a site with missing fields (400)', async () => {
-        const res = await request(app).post(`${BASE}/sites`).send({ name: 'Incomplete' });
+        const res = await api.post(`${BASE}/sites`).send({ name: 'Incomplete' });
 
         expect(res.status).toBe(400);
     });
 
     it('rejects a depth over 130 m (400)', async () => {
-        const res = await request(app).post(`${BASE}/sites`).send({ ...validSite, maxDepth: 200 });
+        const res = await api.post(`${BASE}/sites`).send({ ...validSite, maxDepth: 200 });
 
         expect(res.status).toBe(400);
     });
 
     it('rejects an invalid site type (400)', async () => {
-        const res = await request(app).post(`${BASE}/sites`).send({ ...validSite, siteType: 'beach' });
+        const res = await api.post(`${BASE}/sites`).send({ ...validSite, siteType: 'beach' });
 
         expect(res.status).toBe(400);
     });
 
     it('rejects a duplicate name in the same country (409)', async () => {
-        await request(app).post(`${BASE}/sites`).send(validSite);
-        const res = await request(app).post(`${BASE}/sites`).send(validSite);
+        await api.post(`${BASE}/sites`).send(validSite);
+        const res = await api.post(`${BASE}/sites`).send(validSite);
 
         expect(res.status).toBe(409);
     });
 
     it('allows the same name in a different country (201)', async () => {
-        await request(app).post(`${BASE}/sites`).send(validSite);
-        const res = await request(app).post(`${BASE}/sites`).send({ ...validSite, country: 'Malta' });
+        await api.post(`${BASE}/sites`).send(validSite);
+        const res = await api.post(`${BASE}/sites`).send({ ...validSite, country: 'Malta' });
 
         expect(res.status).toBe(201);
     });
@@ -98,14 +106,14 @@ describe(`GET ${BASE}/sites`, () => {
     });
 
     it('returns all sites (200)', async () => {
-        const res = await request(app).get(`${BASE}/sites`);
+        const res = await api.get(`${BASE}/sites`);
 
         expect(res.status).toBe(200);
         expect(res.body).toHaveLength(3);
     });
 
     it('filters by site type', async () => {
-        const res = await request(app).get(`${BASE}/sites?siteType=wreck`);
+        const res = await api.get(`${BASE}/sites?siteType=wreck`);
 
         expect(res.status).toBe(200);
         expect(res.body).toHaveLength(1);
@@ -113,28 +121,28 @@ describe(`GET ${BASE}/sites`, () => {
     });
 
     it('filters by country, ignoring case', async () => {
-        const res = await request(app).get(`${BASE}/sites?country=IRELAND`);
+        const res = await api.get(`${BASE}/sites?country=IRELAND`);
 
         expect(res.status).toBe(200);
         expect(res.body).toHaveLength(2);
     });
 
     it('combines filters', async () => {
-        const res = await request(app).get(`${BASE}/sites?country=ireland&difficulty=advanced`);
+        const res = await api.get(`${BASE}/sites?country=ireland&difficulty=advanced`);
 
         expect(res.body).toHaveLength(1);
         expect(res.body[0].name).toBe('Deep Wall');
     });
 
     it('sorts by depth, deepest first', async () => {
-        const res = await request(app).get(`${BASE}/sites?sort=-maxDepth`);
+        const res = await api.get(`${BASE}/sites?sort=-maxDepth`);
 
         const depths = res.body.map((site: ISite) => site.maxDepth);
         expect(depths).toEqual([45, 30, 10]);
     });
 
     it('treats regex characters in country as plain text', async () => {
-        const res = await request(app).get(`${BASE}/sites?country=.*`);
+        const res = await api.get(`${BASE}/sites?country=.*`);
 
         expect(res.status).toBe(200);
         expect(res.body).toHaveLength(0);
@@ -144,20 +152,20 @@ describe(`GET ${BASE}/sites`, () => {
 describe(`GET ${BASE}/sites/:id`, () => {
     it('returns a site that exists (200)', async () => {
         const site = await SiteModel.create(validSite);
-        const res = await request(app).get(`${BASE}/sites/${site._id}`);
+        const res = await api.get(`${BASE}/sites/${site._id}`);
 
         expect(res.status).toBe(200);
         expect(res.body.name).toBe('Test Reef');
     });
 
     it('returns 404 for a site that does not exist', async () => {
-        const res = await request(app).get(`${BASE}/sites/${missingId}`);
+        const res = await api.get(`${BASE}/sites/${missingId}`);
 
         expect(res.status).toBe(404);
     });
 
     it('returns 400 for an invalid id format', async () => {
-        const res = await request(app).get(`${BASE}/sites/abc`);
+        const res = await api.get(`${BASE}/sites/abc`);
 
         expect(res.status).toBe(400);
     });
@@ -166,7 +174,7 @@ describe(`GET ${BASE}/sites/:id`, () => {
 describe(`PUT ${BASE}/sites/:id`, () => {
     it('updates a site that exists (200)', async () => {
         const site = await SiteModel.create(validSite);
-        const res = await request(app)
+        const res = await api
             .put(`${BASE}/sites/${site._id}`)
             .send({ ...validSite, maxDepth: 25, difficulty: 'intermediate' });
 
@@ -176,14 +184,14 @@ describe(`PUT ${BASE}/sites/:id`, () => {
     });
 
     it('returns 404 when the site does not exist', async () => {
-        const res = await request(app).put(`${BASE}/sites/${missingId}`).send(validSite);
+        const res = await api.put(`${BASE}/sites/${missingId}`).send(validSite);
 
         expect(res.status).toBe(404);
     });
 
     it('returns 400 when the data is invalid', async () => {
         const site = await SiteModel.create(validSite);
-        const res = await request(app)
+        const res = await api
             .put(`${BASE}/sites/${site._id}`)
             .send({ ...validSite, maxDepth: -5 });
 
@@ -191,7 +199,7 @@ describe(`PUT ${BASE}/sites/:id`, () => {
     });
 
     it('returns 400 for an invalid id format', async () => {
-        const res = await request(app).put(`${BASE}/sites/abc`).send(validSite);
+        const res = await api.put(`${BASE}/sites/abc`).send(validSite);
 
         expect(res.status).toBe(400);
     });
@@ -200,7 +208,7 @@ describe(`PUT ${BASE}/sites/:id`, () => {
         const site = await SiteModel.create(validSite); // 20 m
         await DiveModel.create({ date: new Date('2026-05-01'), site: site._id, maxDepth: 16, duration: 40 });
 
-        const res = await request(app)
+        const res = await api
             .put(`${BASE}/sites/${site._id}`)
             .send({ ...validSite, maxDepth: 10 });
 
@@ -211,7 +219,7 @@ describe(`PUT ${BASE}/sites/:id`, () => {
         const site = await SiteModel.create(validSite);
         await DiveModel.create({ date: new Date('2026-05-01'), site: site._id, maxDepth: 16, duration: 40 });
 
-        const res = await request(app)
+        const res = await api
             .put(`${BASE}/sites/${site._id}`)
             .send({ ...validSite, maxDepth: 16 });
 
@@ -223,22 +231,36 @@ describe(`DELETE ${BASE}/sites/:id`, () => {
     it('deletes a site that exists (204), and it is then gone', async () => {
         const site = await SiteModel.create(validSite);
 
-        const res = await request(app).delete(`${BASE}/sites/${site._id}`);
+        const res = await api.delete(`${BASE}/sites/${site._id}`);
         expect(res.status).toBe(204);
 
-        const check = await request(app).get(`${BASE}/sites/${site._id}`);
+        const check = await api.get(`${BASE}/sites/${site._id}`);
         expect(check.status).toBe(404);
     });
 
     it('returns 404 when the site does not exist', async () => {
-        const res = await request(app).delete(`${BASE}/sites/${missingId}`);
+        const res = await api.delete(`${BASE}/sites/${missingId}`);
 
         expect(res.status).toBe(404);
     });
 
     it('returns 400 for an invalid id format', async () => {
-        const res = await request(app).delete(`${BASE}/sites/abc`);
+        const res = await api.delete(`${BASE}/sites/abc`);
 
         expect(res.status).toBe(400);
+    });
+});
+describe('sites routes without a token', () => {
+    it('rejects a request with no token (401)', async () => {
+        const res = await request(app).get(`${BASE}/sites`);
+
+        expect(res.status).toBe(401);
+        expect(res.body.error).toBe('UnauthorizedError');
+    });
+
+    it('rejects a request with an invalid token (401)', async () => {
+        const res = await request(app).get(`${BASE}/sites`).set('Authorization', 'Bearer not.a.token');
+
+        expect(res.status).toBe(401);
     });
 });

@@ -2,6 +2,8 @@ import request from 'supertest';
 import { app } from '../../src/app';
 import { API_PREFIX } from '../../src/config/env';
 import { UserModel } from '../../src/models/user_model';
+import { RefreshTokenModel } from '../../src/models/refresh_token_model';
+import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { env } from '../../src/config/env';
 
@@ -22,10 +24,12 @@ beforeAll(async () => {
 
 beforeEach(async () => {
     await UserModel.deleteMany({});
+    await RefreshTokenModel.deleteMany({});
 });
 
 afterAll(async () => {
     await UserModel.deleteMany({});
+    await RefreshTokenModel.deleteMany({});
 });
 
 describe(`POST ${BASE}/register`, () => {
@@ -193,5 +197,50 @@ describe(`GET ${BASE}/me (protected by authenticateJWT)`, () => {
         const res = await request(app).get(`${BASE}/me`).set('Authorization', `Bearer ${token}`);
 
         expect(res.status).toBe(401);
+    });
+});
+
+describe(`POST ${BASE}/login: refresh token cookie`, () => {
+    beforeEach(async () => {
+        await request(app).post(`${BASE}/register`).send(validUser());
+    });
+
+    const login = () =>
+        request(app).post(`${BASE}/login`).send({ email: 'diver@example.com', password: 'a long dive password' });
+
+    it('sets an httpOnly refreshToken cookie limited to the auth path', async () => {
+        const res = await login();
+
+        const cookie = ([] as string[]).concat(res.headers['set-cookie'] ?? [])[0];
+        expect(cookie).toMatch(/^refreshToken=/);
+        expect(cookie).toContain('HttpOnly');
+        expect(cookie).toContain(`Path=${API_PREFIX}/auth`);
+        expect(cookie).toContain('SameSite=Strict');
+        expect(cookie).toContain('Max-Age=');
+    });
+
+    it('still returns the access token in the body, not the refresh token', async () => {
+        const res = await login();
+
+        expect(typeof res.body.token).toBe('string');
+        expect(res.body.refreshToken).toBeUndefined();
+    });
+
+    it('stores only a SHA-256 hash of the refresh token, with an expiry date', async () => {
+        const res = await login();
+        const cookie = ([] as string[]).concat(res.headers['set-cookie'] ?? [])[0];
+        const rawToken = cookie.split(';')[0].split('=')[1];
+
+        const stored = await RefreshTokenModel.findOne({});
+        expect(stored!.tokenHash).toBe(crypto.createHash('sha256').update(rawToken).digest('hex'));
+        expect(stored!.tokenHash).not.toBe(rawToken);
+        expect(stored!.expiresAt.getTime()).toBeGreaterThan(Date.now());
+    });
+
+    it('creates one stored token per login (one per browser or device)', async () => {
+        await login();
+        await login();
+
+        expect(await RefreshTokenModel.countDocuments()).toBe(2);
     });
 });

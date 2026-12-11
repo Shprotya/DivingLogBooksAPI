@@ -11,6 +11,12 @@ describe('CORS', () => {
         expect(res.headers['access-control-allow-origin']).toBe(allowedOrigin);
     });
 
+    it('allows cookies (credentials) from the Angular dev server', async () => {
+        const res = await request(app).get(`${API_PREFIX}/sites`).set('Origin', allowedOrigin);
+
+        expect(res.headers['access-control-allow-credentials']).toBe('true');
+    });
+
     it('does not allow other websites', async () => {
         const res = await request(app).get(`${API_PREFIX}/sites`).set('Origin', 'http://example.com');
 

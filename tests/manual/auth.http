@@ -48,6 +48,8 @@ Content-Type: application/json
 ### LOGIN
 
 ### Log in (200, returns { token }). Copy the token into jwt.io to see the payload (dev tokens only!)
+### Also look at the response HEADERS: Set-Cookie: refreshToken=...; Path=/api/v1/logbook/auth; HttpOnly; SameSite=Strict
+### Then look in Atlas: the refreshtokens collection stores only a hash of that value
 # @name login
 POST {{baseUrl}}/auth/login
 Content-Type: application/json

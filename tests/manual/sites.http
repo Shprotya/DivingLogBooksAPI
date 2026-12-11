@@ -16,6 +16,21 @@ Content-Type: application/json
 ###
 @accessToken = {{login.response.body.token}}
 
+### PUBLIC: list sites with NO token (200, sites are public)
+GET {{baseUrl}}/sites
+
+### PROTECTED: create a site with NO token (401)
+POST {{baseUrl}}/sites
+Content-Type: application/json
+
+{
+    "name": "No Token Reef",
+    "country": "Ireland",
+    "maxDepth": 10,
+    "siteType": "reef",
+    "difficulty": "beginner"
+}
+
 ### CREATE (POST)
 
 ### POST - valid site (201 Created)

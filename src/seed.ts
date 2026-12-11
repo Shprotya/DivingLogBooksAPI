@@ -1,12 +1,7 @@
-// Creates the two test users the assignment asks for.
 // Run with:  npm run seed
-//
+
 // Safe to run again: each user is created if missing, or has its name and password
 // reset if it already exists. Sites and dives are not touched.
-//
-// These passwords are for TEST accounts only, so it is fine that they are in the code.
-// They are also given in the Word document.
-
 import argon2 from 'argon2';
 import { connectDB, disconnectDB } from './config/database';
 import { UserModel } from './models/user_model';

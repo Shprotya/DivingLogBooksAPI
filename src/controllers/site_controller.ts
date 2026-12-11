@@ -14,8 +14,6 @@ export class SiteController {
      *   get:
      *     summary: Get all dive sites
      *     tags: [Sites]
-     *     security:
-     *       - bearerAuth: []
      *     parameters:
      *       - in: query
      *         name: siteType
@@ -47,12 +45,6 @@ export class SiteController {
      *               type: array
      *               items:
      *                 $ref: '#/components/schemas/Site'
-     *       401:
-     *         description: Missing, invalid or expired token
-     *         content:
-     *           application/json:
-     *             schema:
-     *               $ref: '#/components/schemas/ErrorResponse'
      *       500:
      *         description: Server error
      *         content:
@@ -76,8 +68,6 @@ export class SiteController {
      *   get:
      *     summary: Get a dive site by id
      *     tags: [Sites]
-     *     security:
-     *       - bearerAuth: []
      *     parameters:
      *       - in: path
      *         name: id
@@ -99,12 +89,6 @@ export class SiteController {
      *               $ref: '#/components/schemas/ValidationErrorResponse'
      *       404:
      *         description: Site not found
-     *         content:
-     *           application/json:
-     *             schema:
-     *               $ref: '#/components/schemas/ErrorResponse'
-     *       401:
-     *         description: Missing, invalid or expired token
      *         content:
      *           application/json:
      *             schema:

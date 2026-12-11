@@ -251,15 +251,53 @@ describe(`DELETE ${BASE}/sites/:id`, () => {
     });
 });
 describe('sites routes without a token', () => {
-    it('rejects a request with no token (401)', async () => {
+    it('lets anyone list sites (public, 200)', async () => {
+        await SiteModel.create(validSite);
         const res = await request(app).get(`${BASE}/sites`);
+
+        expect(res.status).toBe(200);
+        expect(res.body).toHaveLength(1);
+    });
+
+    it('lets anyone view one site (public, 200)', async () => {
+        const site = await SiteModel.create(validSite);
+        const res = await request(app).get(`${BASE}/sites/${site._id}`);
+
+        expect(res.status).toBe(200);
+    });
+
+    it('rejects creating a site with no token (401)', async () => {
+        const res = await request(app).post(`${BASE}/sites`).send(validSite);
 
         expect(res.status).toBe(401);
         expect(res.body.error).toBe('UnauthorizedError');
+        expect(await SiteModel.countDocuments()).toBe(0);
     });
 
-    it('rejects a request with an invalid token (401)', async () => {
-        const res = await request(app).get(`${BASE}/sites`).set('Authorization', 'Bearer not.a.token');
+    it('rejects updating a site with no token (401)', async () => {
+        const site = await SiteModel.create(validSite);
+        const res = await request(app).put(`${BASE}/sites/${site._id}`).send({ ...validSite, maxDepth: 25 });
+
+        expect(res.status).toBe(401);
+    });
+
+    it('rejects deleting a site with no token (401)', async () => {
+        const site = await SiteModel.create(validSite);
+        const res = await request(app).delete(`${BASE}/sites/${site._id}`);
+
+        expect(res.status).toBe(401);
+        expect(await SiteModel.countDocuments()).toBe(1);
+    });
+
+    it('rejects listing the dives at a site with no token, because dives are private (401)', async () => {
+        const site = await SiteModel.create(validSite);
+        const res = await request(app).get(`${BASE}/sites/${site._id}/dives`);
+
+        expect(res.status).toBe(401);
+    });
+
+    it('rejects an invalid token on a protected route (401)', async () => {
+        const res = await request(app).post(`${BASE}/sites`).set('Authorization', 'Bearer not.a.token').send(validSite);
 
         expect(res.status).toBe(401);
     });

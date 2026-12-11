@@ -30,7 +30,8 @@ export interface PublicUser {
 
 // OWASP minimum settings for Argon2id: 19 MiB memory, 2 iterations, 1 thread.
 // Hashing is slow on purpose, so guessing passwords from a stolen hash is slow too.
-const hashOptions = {
+// Exported so the seed script hashes passwords exactly the same way
+export const hashOptions = {
     type: argon2.argon2id,
     memoryCost: 19456,
     timeCost: 2,

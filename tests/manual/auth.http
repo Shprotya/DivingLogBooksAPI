@@ -1,6 +1,10 @@
 @baseUrl = http://localhost:5000/api/v1/logbook
 
 # Run the requests from top to bottom.
+#
+# Seeded test users (created with: npm run seed)
+#   alice@example.com / alice dives deep
+#   ben@example.com   / ben loves wrecks
 # The login request is named, so later requests can reuse its token: {{accessToken}}
 
 ### REGISTER
@@ -158,3 +162,39 @@ Cookie: {{newRefreshCookie}}
 ### Try to refresh with the logged-out cookie (401: logout deleted it from the database)
 POST {{baseUrl}}/auth/refresh
 Cookie: {{newRefreshCookie}}
+
+### SEEDED USERS (npm run seed)
+
+### Log in as Alice (200)
+# @name loginAlice
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "alice@example.com",
+    "password": "alice dives deep"
+}
+
+###
+@aliceToken = {{loginAlice.response.body.token}}
+
+### Alice's details (200)
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{aliceToken}}
+
+### Log in as Ben (200)
+# @name loginBen
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "ben@example.com",
+    "password": "ben loves wrecks"
+}
+
+###
+@benToken = {{loginBen.response.body.token}}
+
+### Ben's details (200)
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{benToken}}

@@ -1,0 +1,96 @@
+@baseUrl = http://localhost:5000/api/v1/logbook
+
+# Run the requests from top to bottom.
+# The login request is named, so later requests can reuse its token: {{accessToken}}
+
+### REGISTER
+
+### Register a new user (201 Created, no password or hash in the response)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+    "name": "Manual Tester",
+    "email": "manual.tester@example.com",
+    "password": "a long dive password"
+}
+
+### Register the same email again, different case (409 Conflict: UserAlreadyExistsError)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+    "name": "Someone Else",
+    "email": "Manual.Tester@Example.com",
+    "password": "another long password"
+}
+
+### Register with an invalid email (400, path ["body", "email"])
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+    "name": "Bad Email",
+    "email": "not-an-email",
+    "password": "a long dive password"
+}
+
+### Register with a password shorter than 8 characters (400, path ["body", "password"])
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+    "name": "Short Password",
+    "email": "short.password@example.com",
+    "password": "short"
+}
+
+### LOGIN
+
+### Log in (200, returns { token }). Copy the token into jwt.io to see the payload (dev tokens only!)
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "manual.tester@example.com",
+    "password": "a long dive password"
+}
+
+### The token from the login above, reused by the protected requests below
+@accessToken = {{login.response.body.token}}
+
+### Log in with the email in a different case (200: the email is lowercased before the lookup)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "MANUAL.TESTER@example.com",
+    "password": "a long dive password"
+}
+
+### Log in with the wrong password (401 "Invalid email or password")
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "manual.tester@example.com",
+    "password": "wrong password"
+}
+
+### Log in with an email that doesn't exist (the SAME 401 message, so emails can't be discovered)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "nobody@example.com",
+    "password": "a long dive password"
+}
+
+### Log in with no password (400)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "manual.tester@example.com"
+}

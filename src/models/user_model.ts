@@ -16,6 +16,13 @@ import { Schema, model } from 'mongoose';
  *         email:
  *           type: string
  *           example: lisa@example.com
+ *     TokenResponse:
+ *       type: object
+ *       properties:
+ *         token:
+ *           type: string
+ *           description: Access token (JWT). Expires after JWT_EXPIRES_IN.
+ *           example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
  */
 
 export interface IUser {

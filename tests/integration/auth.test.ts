@@ -2,6 +2,7 @@ import request from 'supertest';
 import { app } from '../../src/app';
 import { API_PREFIX } from '../../src/config/env';
 import { UserModel } from '../../src/models/user_model';
+import jwt from 'jsonwebtoken';
 
 // The database connection is opened and closed in tests/setup.ts
 
@@ -76,5 +77,61 @@ describe(`POST ${BASE}/register`, () => {
 
         expect(res.status).toBe(400);
         expect(res.body.errors[0].path).toEqual(['body', 'password']);
+    });
+});
+
+describe(`POST ${BASE}/login`, () => {
+    beforeEach(async () => {
+        await request(app).post(`${BASE}/register`).send(validUser());
+    });
+
+    it('returns a signed JWT for the right password (200)', async () => {
+        const res = await request(app)
+            .post(`${BASE}/login`)
+            .send({ email: 'diver@example.com', password: 'a long dive password' });
+
+        expect(res.status).toBe(200);
+        expect(typeof res.body.token).toBe('string');
+
+        // decode only reads the payload (no secret needed), which is why nothing secret goes in it
+        const payload = jwt.decode(res.body.token) as jwt.JwtPayload;
+        expect(payload.email).toBe('diver@example.com');
+        expect(payload.name).toBe('Test Diver');
+        expect(payload.sub).toBeDefined();
+        expect(payload.exp).toBeGreaterThan(payload.iat!);
+        expect(payload.passwordHash).toBeUndefined();
+    });
+
+    it('accepts the email in any case', async () => {
+        const res = await request(app)
+            .post(`${BASE}/login`)
+            .send({ email: 'DIVER@Example.com', password: 'a long dive password' });
+
+        expect(res.status).toBe(200);
+    });
+
+    it('rejects a wrong password with a general message (401)', async () => {
+        const res = await request(app)
+            .post(`${BASE}/login`)
+            .send({ email: 'diver@example.com', password: 'wrong password' });
+
+        expect(res.status).toBe(401);
+        expect(res.body.message).toBe('Invalid email or password');
+        expect(res.body.token).toBeUndefined();
+    });
+
+    it('gives the same 401 for an email that does not exist', async () => {
+        const res = await request(app)
+            .post(`${BASE}/login`)
+            .send({ email: 'nobody@example.com', password: 'a long dive password' });
+
+        expect(res.status).toBe(401);
+        expect(res.body.message).toBe('Invalid email or password');
+    });
+
+    it('rejects a missing password (400)', async () => {
+        const res = await request(app).post(`${BASE}/login`).send({ email: 'diver@example.com' });
+
+        expect(res.status).toBe(400);
     });
 });

@@ -1,7 +1,17 @@
 import argon2 from 'argon2';
+import jwt from 'jsonwebtoken';
 import { mongo } from 'mongoose';
+import { env } from '../config/env';
 import { UserModel } from '../models/user_model';
-import { UserAlreadyExistsError } from '../utils/apperrors';
+import { UnauthorizedError, UserAlreadyExistsError } from '../utils/apperrors';
+
+// What we put inside the access token. Anyone can READ a JWT payload
+// (it is only signed, not encrypted), so never put anything secret in here.
+export interface TokenPayload {
+    sub: string;   // "subject": the user's _id
+    email: string;
+    name: string;
+}
 
 // What the API sends back about a user: never the password hash
 export interface PublicUser {
@@ -35,5 +45,41 @@ export class AuthService {
             }
             throw error;
         }
+    }
+
+    async login(email: string, password: string): Promise<string> {
+        // passwordHash has select: false in the model
+        const user = await UserModel.findOne({ email }).select('+passwordHash');
+
+        // Same message for "no such user" and "wrong password", so an attacker
+        // can't use login to find out which emails are registered (OWASP)
+        if (!user) throw new UnauthorizedError('Invalid email or password');
+
+        const valid = await argon2.verify(user.passwordHash, password);
+        if (!valid) throw new UnauthorizedError('Invalid email or password');
+
+        // If hashOptions have been made stronger since this user registered,
+        // re-hash now, while we have their plain-text password
+        if (argon2.needsRehash(user.passwordHash, hashOptions)) {
+            user.passwordHash = await argon2.hash(password, hashOptions);
+            await user.save();
+        }
+
+        return this.createToken({ sub: user._id.toString(), email: user.email, name: user.name });
+    }
+
+    // Signs the payload with JWT_SECRET. The token stops working after JWT_EXPIRES_IN.
+    createToken(payload: TokenPayload): string {
+        return jwt.sign(payload, env.jwtSecret, {
+            algorithm: 'HS256',
+            expiresIn: env.jwtExpiresIn as jwt.SignOptions['expiresIn'],
+        });
+    }
+
+    // Used by the authenticateJWT middleware (next step).
+    // Throws if the signature is wrong or the token has expired.
+    verifyToken(token: string): TokenPayload {
+        // Pin the algorithm, so a token can't choose its own (e.g. "none")
+        return jwt.verify(token, env.jwtSecret, { algorithms: ['HS256'] }) as TokenPayload;
     }
 }

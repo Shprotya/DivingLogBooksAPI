@@ -49,4 +49,48 @@ export class AuthController {
         const user = await authService.register(name, email, password);
         res.status(201).json(user);
     };
+
+    /**
+     * @openapi
+     * /auth/login:
+     *   post:
+     *     summary: Log in and receive an access token (JWT)
+     *     tags: [Auth]
+     *     requestBody:
+     *       required: true
+     *       content:
+     *         application/json:
+     *           schema:
+     *             $ref: '#/components/schemas/LoginInput'
+     *     responses:
+     *       200:
+     *         description: Logged in. Send the token as "Authorization: Bearer <token>".
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/TokenResponse'
+     *       400:
+     *         description: Validation failed
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ValidationErrorResponse'
+     *       401:
+     *         description: Invalid email or password
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
+     *       500:
+     *         description: Server error
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
+     */
+    login = async (req: Request, res: Response): Promise<void> => {
+        const { email, password } = req.body;
+        const token = await authService.login(email, password);
+        res.status(200).json({ token });
+    };
 }

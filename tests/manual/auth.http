@@ -120,3 +120,41 @@ GET {{baseUrl}}/dives
 ### GET /dives WITH the token from the login above (200, list of dives)
 GET {{baseUrl}}/dives
 Authorization: Bearer {{accessToken}}
+
+### REFRESH AND LOGOUT
+### REST Client doesn't keep cookies between requests by itself, so we copy the
+### refreshToken cookie from the login response (Set-Cookie header) into a variable.
+
+### Log in again to get a fresh refresh cookie
+# @name loginForRefresh
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "manual.tester@example.com",
+    "password": "a long dive password"
+}
+
+###
+@refreshCookie = {{loginForRefresh.response.headers.Set-Cookie}}
+
+### Refresh (200: new { token } in the body AND a new Set-Cookie: the token is rotated)
+# @name refreshed
+POST {{baseUrl}}/auth/refresh
+Cookie: {{refreshCookie}}
+
+### Refresh AGAIN with the same (old) cookie (401: it was deleted when it was used, and the cookie is cleared)
+POST {{baseUrl}}/auth/refresh
+Cookie: {{refreshCookie}}
+
+### Refresh with no cookie at all (401 "No refresh token")
+POST {{baseUrl}}/auth/refresh
+
+### Log out using the NEW cookie from the refresh above (204, Set-Cookie clears the cookie)
+@newRefreshCookie = {{refreshed.response.headers.Set-Cookie}}
+POST {{baseUrl}}/auth/logout
+Cookie: {{newRefreshCookie}}
+
+### Try to refresh with the logged-out cookie (401: logout deleted it from the database)
+POST {{baseUrl}}/auth/refresh
+Cookie: {{newRefreshCookie}}

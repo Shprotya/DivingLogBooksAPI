@@ -244,3 +244,91 @@ describe(`POST ${BASE}/login: refresh token cookie`, () => {
         expect(await RefreshTokenModel.countDocuments()).toBe(2);
     });
 });
+
+// Takes "refreshToken=abc; Path=...; HttpOnly" from Set-Cookie and returns "refreshToken=abc",
+// which is what a browser would send back in its Cookie header
+const cookieFrom = (res: request.Response) =>
+    ([] as string[]).concat(res.headers['set-cookie'] ?? [])[0].split(';')[0];
+
+describe(`POST ${BASE}/refresh and ${BASE}/logout`, () => {
+    let cookie: string;
+
+    beforeEach(async () => {
+        await request(app).post(`${BASE}/register`).send(validUser());
+        const login = await request(app)
+            .post(`${BASE}/login`)
+            .send({ email: 'diver@example.com', password: 'a long dive password' });
+        cookie = cookieFrom(login);
+    });
+
+    it('swaps the cookie for a new access token and a NEW cookie (200)', async () => {
+        const res = await request(app).post(`${BASE}/refresh`).set('Cookie', cookie);
+
+        expect(res.status).toBe(200);
+        expect(typeof res.body.token).toBe('string');
+        expect(cookieFrom(res)).not.toBe(cookie);
+
+        // the new access token works on a protected route
+        const me = await request(app).get(`${BASE}/me`).set('Authorization', `Bearer ${res.body.token}`);
+        expect(me.status).toBe(200);
+    });
+
+    it('rotates: the old cookie stops working once it has been used (401)', async () => {
+        await request(app).post(`${BASE}/refresh`).set('Cookie', cookie);
+        const reuse = await request(app).post(`${BASE}/refresh`).set('Cookie', cookie);
+
+        expect(reuse.status).toBe(401);
+        // and the browser is told to delete the bad cookie
+        expect(([] as string[]).concat(reuse.headers['set-cookie'] ?? [])[0]).toMatch(/^refreshToken=;/);
+    });
+
+    it('the new cookie can be used for the next refresh', async () => {
+        const first = await request(app).post(`${BASE}/refresh`).set('Cookie', cookie);
+        const second = await request(app).post(`${BASE}/refresh`).set('Cookie', cookieFrom(first));
+
+        expect(second.status).toBe(200);
+    });
+
+    it('rejects a request with no cookie (401)', async () => {
+        const res = await request(app).post(`${BASE}/refresh`);
+
+        expect(res.status).toBe(401);
+        expect(res.body.message).toBe('No refresh token');
+    });
+
+    it('rejects a made-up cookie (401)', async () => {
+        const res = await request(app).post(`${BASE}/refresh`).set('Cookie', 'refreshToken=made-up-value');
+
+        expect(res.status).toBe(401);
+    });
+
+    it('rejects an expired token even before MongoDB has removed it (401)', async () => {
+        await RefreshTokenModel.updateMany({}, { expiresAt: new Date(Date.now() - 1000) });
+        const res = await request(app).post(`${BASE}/refresh`).set('Cookie', cookie);
+
+        expect(res.status).toBe(401);
+    });
+
+    it('logout deletes the stored token and clears the cookie (204)', async () => {
+        const res = await request(app).post(`${BASE}/logout`).set('Cookie', cookie);
+
+        expect(res.status).toBe(204);
+        expect(await RefreshTokenModel.countDocuments()).toBe(0);
+        const cleared = ([] as string[]).concat(res.headers['set-cookie'] ?? [])[0];
+        expect(cleared).toMatch(/^refreshToken=;/);
+        expect(cleared).toContain(`Path=${API_PREFIX}/auth`);
+    });
+
+    it('after logout the cookie can no longer be used to refresh (401)', async () => {
+        await request(app).post(`${BASE}/logout`).set('Cookie', cookie);
+        const res = await request(app).post(`${BASE}/refresh`).set('Cookie', cookie);
+
+        expect(res.status).toBe(401);
+    });
+
+    it('logout with no cookie still succeeds (204)', async () => {
+        const res = await request(app).post(`${BASE}/logout`);
+
+        expect(res.status).toBe(204);
+    });
+});

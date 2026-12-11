@@ -1,6 +1,7 @@
 import { Request, Response, CookieOptions } from 'express';
 import { AuthService } from '../services/auth_service';
 import { API_PREFIX, env } from '../config/env';
+import { UnauthorizedError } from '../utils/apperrors';
 
 const authService = new AuthService();
 
@@ -16,7 +17,6 @@ export const refreshCookieOptions: CookieOptions = {
 
 // clearCookie needs the same options (especially path), but without maxAge
 const { maxAge: _maxAge, ...clearCookieOptions } = refreshCookieOptions;
-export { clearCookieOptions };
 
 // Same pattern as the other controllers: no try/catch,
 // errors thrown by the service go to the global errorHandler.
@@ -110,6 +110,75 @@ export class AuthController {
         // res.cookie doesn't send anything yet: it adds a Set-Cookie header to this response
         res.cookie(REFRESH_COOKIE, refreshToken, refreshCookieOptions);
         res.status(200).json({ token: accessToken });
+    };
+
+    /**
+     * @openapi
+     * /auth/refresh:
+     *   post:
+     *     summary: Get a new access token using the refreshToken cookie
+     *     description: 'The refresh token is rotated: the old one stops working and a new cookie is set. No Authorization header needed (the access token may already have expired).'
+     *     tags: [Auth]
+     *     responses:
+     *       200:
+     *         description: New access token in the body, new refreshToken cookie in Set-Cookie
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/TokenResponse'
+     *       401:
+     *         description: No refresh cookie, or it is invalid, already used or expired. The cookie is cleared.
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
+     *       500:
+     *         description: Server error
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
+     */
+    refresh = async (req: Request, res: Response): Promise<void> => {
+        // cookie-parser put the browser's cookies on req.cookies
+        const oldToken = req.cookies?.[REFRESH_COOKIE];
+        if (!oldToken) throw new UnauthorizedError('No refresh token');
+
+        // The one try/catch in a controller: if the token is no good, tell the browser
+        // to delete the cookie as well, then pass the same error on to errorHandler
+        try {
+            const { accessToken, refreshToken } = await authService.refresh(oldToken);
+            res.cookie(REFRESH_COOKIE, refreshToken, refreshCookieOptions);
+            res.status(200).json({ token: accessToken });
+        } catch (error) {
+            res.clearCookie(REFRESH_COOKIE, clearCookieOptions);
+            throw error;
+        }
+    };
+
+    /**
+     * @openapi
+     * /auth/logout:
+     *   post:
+     *     summary: Log out and cancel the refresh token
+     *     tags: [Auth]
+     *     responses:
+     *       204:
+     *         description: Logged out and cookie cleared (also succeeds if already logged out)
+     *       500:
+     *         description: Server error
+     *         content:
+     *           application/json:
+     *             schema:
+     *               $ref: '#/components/schemas/ErrorResponse'
+     */
+    logout = async (req: Request, res: Response): Promise<void> => {
+        const token = req.cookies?.[REFRESH_COOKIE];
+        if (token) await authService.logout(token);
+
+        // Sets a Set-Cookie header with a date in the past, so the browser deletes the cookie
+        res.clearCookie(REFRESH_COOKIE, clearCookieOptions);
+        res.sendStatus(204);
     };
 
     /**

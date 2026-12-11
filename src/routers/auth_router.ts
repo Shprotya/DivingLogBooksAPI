@@ -13,5 +13,9 @@ router.post('/register', validate(registerSchema), authController.register);
 router.post('/login', validate(loginSchema), authController.login);
 // authenticateJWT runs first: no valid token -> 401, and the controller never runs
 router.get('/me', authenticateJWT, authController.me);
+// No authenticateJWT on these two: they use the refresh COOKIE, not the access token,
+// which may already have expired (that's the whole reason to call /refresh)
+router.post('/refresh', authController.refresh);
+router.post('/logout', authController.logout);
 
 export default router;

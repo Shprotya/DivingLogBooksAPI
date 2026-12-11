@@ -98,6 +98,32 @@ export class AuthService {
         return crypto.createHash('sha256').update(token).digest('hex');
     }
 
+    // Swaps a refresh token for a NEW access token AND a NEW refresh token.
+    // The old one is deleted, so each refresh token works only once (rotation).
+    async refresh(refreshToken: string): Promise<AuthTokens> {
+        // Find AND delete in one step, so two requests can't both use the same token
+        const stored = await RefreshTokenModel.findOneAndDelete({
+            tokenHash: this.hashRefreshToken(refreshToken),
+        });
+
+        // The TTL index removes expired tokens, but only about once a minute,
+        // so check the date ourselves as well
+        if (!stored || stored.expiresAt < new Date()) {
+            throw new UnauthorizedError('Invalid or expired refresh token');
+        }
+
+        const user = await UserModel.findById(stored.userId);
+        if (!user) throw new UnauthorizedError('User not found');
+
+        return this.issueTokens(user);
+    }
+
+    // Deleting the stored token means it can never be used again,
+    // even if someone copied the cookie
+    async logout(refreshToken: string): Promise<void> {
+        await RefreshTokenModel.deleteOne({ tokenHash: this.hashRefreshToken(refreshToken) });
+    }
+
     // Used by GET /auth/me. The token says who the user is; this gets their current details.
     async getUserById(id: string): Promise<PublicUser> {
         const user = await UserModel.findById(id);
